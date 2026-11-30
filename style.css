@@ -1,0 +1,65 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--g:rgba(255,255,255,.07);--b:rgba(255,255,255,.14);--a:#7c5cff;--a2:#27d3ff;--gold:#ffd84d}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font:14px/1.4 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;color:#eef;background:radial-gradient(circle at 30% 0,#2a1b6e,#0b0b22 55%,#05050f) fixed;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--b);background:var(--g);border-radius:12px;transition:.15s}
+button:hover{border-color:var(--a2);background:rgba(255,255,255,.12)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+#top>div,#menu,#panel,#log{background:var(--g);border:1px solid var(--b);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px}
+#top{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;background:none;border:0}
+#top>div{padding:6px 12px;min-width:0}
+#top small{display:block;opacity:.7;font-size:11px}
+#top b{font-size:20px;color:var(--a2);overflow:hidden;text-overflow:ellipsis;display:block}
+.bar{height:8px;background:#0006;border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .3s}
+#main{flex:1;min-height:0;display:grid;grid-template-columns:110px 1fr 390px;gap:8px;padding:0 8px}
+#menu{display:flex;flex-direction:column;gap:6px;padding:8px}
+#menu button{padding:12px 6px}
+#menu .on,.amt .on{background:var(--a);border-color:transparent}
+#center{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#orb{width:min(60vw,300px);aspect-ratio:1;border-radius:50%;font-size:min(20vw,110px);border:0;touch-action:manipulation;background:radial-gradient(circle at 35% 30%,#fff9,var(--a) 40%,#1a0b5e);box-shadow:0 0 60px var(--a),inset 0 0 40px #0008;animation:pulse 3s infinite}
+@keyframes pulse{50%{box-shadow:0 0 100px var(--a2),inset 0 0 40px #0008}}
+#orb:active{transform:scale(.93)}
+#combo{height:28px;margin-top:14px;font-weight:700;color:var(--gold);font-size:18px;text-align:center}
+#floats{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.fl{position:absolute;font-weight:800;font-size:20px;text-shadow:0 2px 6px #000;animation:up 1s forwards;transform:translateX(-50%)}
+.fl.cr{color:var(--gold);font-size:28px}
+@keyframes up{to{transform:translate(-50%,-90px);opacity:0}}
+#panel{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;text-align:left;opacity:.55;flex-shrink:0}
+.it.ok{opacity:1;border-color:#5f9}
+.ic{font-size:26px}
+.tx{flex:1;min-width:0}
+.tx small{display:block;opacity:.7;font-size:11px}
+.tx em{color:var(--a2);font-style:normal}
+.c{text-align:right;font-weight:700;white-space:nowrap}
+.it.lock,.it.done{justify-content:center;border:1px dashed var(--b);cursor:default}
+.amt{display:flex;gap:6px}
+.amt button{flex:1;padding:6px}
+.box{padding:10px;border:1px solid var(--b);border-radius:12px;flex-shrink:0}
+.big{padding:10px 18px;margin-top:8px}
+.big.ok{background:var(--a)}
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.ag div{padding:8px;text-align:center;border:1px solid var(--b);border-radius:12px;font-size:11px;opacity:.4}
+.ag .got{opacity:1;border-color:var(--gold)}
+.ag span{font-size:24px;display:block}
+#log{margin:8px;padding:6px 12px;min-height:4em;font-size:12px}
+#modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;z-index:9;padding:16px}
+#modal[hidden]{display:none}
+.mb{max-width:420px;width:100%;background:#15153a;border:1px solid var(--b);border-radius:18px;padding:18px;user-select:text;-webkit-user-select:text}
+.mb textarea{width:100%;height:120px;background:#0008;color:#cfe;border:1px solid var(--b);border-radius:8px}
+.row{display:flex;gap:8px}
+.lucky{position:fixed;z-index:5;font-size:40px;background:none;border:0;animation:wob .8s infinite alternate}
+@keyframes wob{to{transform:scale(1.25) rotate(8deg)}}
+@media(max-width:800px){
+  html,body{height:auto;min-height:100%}
+  body{overflow:auto}
+  #main{display:flex;flex-direction:column}
+  #menu{flex-direction:row;overflow-x:auto}
+  #menu button{flex:1;white-space:nowrap}
+  #panel{min-height:60vh}
+  #top b{font-size:15px}
+  #center{padding:16px 0}
+}
+@media(prefers-reduced-motion:reduce){#orb,.lucky{animation:none}}

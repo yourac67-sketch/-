@@ -1,0 +1,233 @@
+'use strict';
+const $ = s => document.querySelector(s), KEY = 'stardustLab', VER = 1;
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+const fmt = n => {
+  if (!isFinite(n) || isNaN(n)) return '∞';
+  if (n < 1000) return n < 10 && n % 1 ? n.toFixed(2) : n < 100 && n % 1 ? n.toFixed(1) : '' + Math.floor(n);
+  const e = Math.floor(Math.log10(n) / 3);
+  if (e >= SUF.length) return n.toExponential(2).replace('+', '');
+  return (n / 10 ** (e * 3)).toFixed(2) + SUF[e];
+};
+const tm = s => `${s / 3600 | 0}h ${s % 3600 / 60 | 0}m ${s % 60 | 0}s`;
+// [icon, name, base cost, base production/sec]
+const GEN = [['⛏️', '星屑採集機', 15, .2], ['🌙', '月面ドリル', 120, 1.5], ['☄️', '彗星ネット', 1300, 9], ['🛰️', '軌道工房', 14e3, 55], ['🕳️', 'ブラックホール炉', 150e3, 320], ['🌌', '銀河鉱山', 1.7e6, 1900], ['⏳', '時空ファクトリー', 24e6, 12e3], ['👁️', '宇宙意志', 400e6, 80e3]];
+const GROW = 1.15, MILE = [25, 50, 100, 200, 400];
+// [icon, name, desc, base cost, growth, max]
+const UPS = [['👆', 'クリック強化', 'クリック基礎値 +2', 50, 1.55], ['⚡', 'クリティカル率', '+1%(基本5%・最大50%)', 400, 1.9, 45], ['💥', 'クリティカル倍率', '+0.5倍(基本5倍)', 900, 1.8], ['🌟', '全体倍率', '全体 +10%', 5e3, 2.6], ['🔗', 'シナジー', 'クリックが毎秒産出の1%×Lv加算', 2e4, 2.4]];
+const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設を自動で購入(新システム)', 20, 1, 1]];
+const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1]];
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0 });
+function norm(o) {
+  const d = def();
+  if (!o || typeof o !== 'object') return d;
+  for (const k in d) { const v = o[k]; if (typeof v === typeof d[k] && (typeof v !== 'number' || isFinite(v))) d[k] = v; }
+  ['gen', 'up', 'pu'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
+  d.ach = o.ach && typeof o.ach === 'object' ? o.ach : {};
+  d.lv = Math.max(1, d.lv); d.v = VER;
+  return d;
+}
+function load() { try { return norm(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return def(); } }
+let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
+
+function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
+function log(m) { logs.push(m); logs = logs.slice(-3); $('#log').innerHTML = logs.join('<br>'); }
+function beep(f) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .1);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(t + .1);
+  } catch (e) { }
+}
+
+const ms = n => MILE.filter(x => n >= x).length;
+const need = lv => 40 * 1.3 ** lv;
+const gm = () => (1 + .1 * S.up[3]) * (1 + .02 * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? 7 : 1);
+const genPs = i => GEN[i][3] * 2 ** ms(S.gen[i]) * gm() * 1.5 ** S.pu[1];
+const ps = () => GEN.reduce((a, g, i) => a + genPs(i) * S.gen[i], 0);
+const clickVal = () => (1 + 2 * S.up[0]) * gm() * 1.5 ** S.pu[0] + ps() * .01 * S.up[4];
+const gain = () => S.run >= 1e6 ? Math.floor(Math.sqrt(S.run / 1e6)) : 0;
+const bulk = (b, g, n, k) => b * g ** n * (g ** k - 1) / (g - 1);
+const maxK = (b, g, n, cash, cap) => Math.max(0, Math.min(Math.floor(Math.log(cash * (g - 1) / (b * g ** n) + 1) / Math.log(g)), cap));
+
+function add(x) {
+  if (!(x > 0) || !isFinite(x)) return;
+  S.cash += x; S.run += x; S.total += x; S.xp += Math.log10(x + 1) * .5;
+  while (S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; log('⬆ レベル ' + S.lv + ' に上がった！(全体+2%)'); }
+}
+function click(x, y, auto) {
+  const n = Date.now();
+  if (!auto) { combo = n - lastClick < 800 ? combo + 1 : 1; lastClick = n; }
+  let v = clickVal() * (1 + Math.min(combo, 50) * .02);
+  const crit = Math.random() < .05 + .01 * S.up[1];
+  if (crit) { v *= 5 + .5 * S.up[2]; S.crits++; }
+  add(v); S.clicks++;
+  if (auto) return;
+  beep(crit ? 880 : 300 + Math.min(combo, 50) * 6);
+  const f = $('#floats');
+  if (f.children.length > 40) f.firstChild.remove();
+  const e = document.createElement('div');
+  e.className = 'fl' + (crit ? ' cr' : ''); e.textContent = '+' + fmt(v);
+  e.style.left = x + 'px'; e.style.top = y + 'px';
+  f.append(e); setTimeout(() => e.remove(), 950);
+}
+
+function buyG(i) {
+  const g = GEN[i], n = S.gen[i], k = S.amt || Math.max(1, maxK(g[2], GROW, n, S.cash, 9999)), c = bulk(g[2], GROW, n, k);
+  if (c > S.cash || !isFinite(c)) return;
+  S.cash -= c; S.gen[i] += k; S.xp += k;
+}
+function buyU(i) {
+  const u = UPS[i], lv = S.up[i], c = u[3] * u[4] ** lv;
+  if (lv >= (u[5] || 999) || c > S.cash) return;
+  S.cash -= c; S.up[i]++;
+}
+function buyP(i) {
+  const u = PUP[i], lv = S.pu[i], c = Math.ceil(u[3] * u[4] ** lv);
+  if (lv >= u[5] || c > S.dm) return;
+  S.dm -= c; S.pu[i]++;
+}
+function autoBuy() { GEN.forEach((g, i) => { const c = g[2] * GROW ** S.gen[i]; if (S.cash >= c) { S.cash -= c; S.gen[i]++; } }); }
+
+function spawnLucky() {
+  luckyT = Date.now() + (45 + Math.random() * 60) * 1000;
+  const e = document.createElement('button');
+  e.className = 'lucky'; e.textContent = '🎁'; e.setAttribute('aria-label', 'ラッキーボックス');
+  e.style.left = 10 + Math.random() * 75 + '%'; e.style.top = 12 + Math.random() * 65 + '%';
+  e.onclick = () => { e.remove(); lucky(); };
+  document.body.append(e); setTimeout(() => e.remove(), 13000);
+}
+function lucky() {
+  S.luckies++;
+  if (Math.random() < .5) { boostEnd = Date.now() + 30000; log('✨ ボーナスタイム！全て ×7(30秒)'); }
+  else { const g = Math.max(ps() * 600, 50); add(g); log('🎁 ラッキーボックス！ +' + fmt(g)); }
+}
+function checkAch() { ACH.forEach((a, i) => { if (!S.ach[i] && a[2](S)) { S.ach[i] = 1; log('🏆 実績解除: ' + a[1] + '(全体+2%)'); beep(660); } }); }
+
+function modal(h, ok) {
+  const M = $('#modal');
+  M.innerHTML = `<div class="mb">${h}<div class="row">${ok ? '<button id="mo" class="big ok">OK</button>' : ''}<button id="mc" class="big">${ok ? 'キャンセル' : '閉じる'}</button></div></div>`;
+  M.hidden = false;
+  $('#mc').onclick = () => { M.hidden = true; };
+  if (ok) $('#mo').onclick = () => { ok(); M.hidden = true; render(true); ui(); };
+}
+const encode = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+const A = {
+  amt: i => { S.amt = i; },
+  buyG, buyU, buyP,
+  prestige() {
+    const g = gain();
+    if (g < 1) return modal('転生には今回の累計獲得 1M 以上が必要です。');
+    modal(`<h3>転生しますか？</h3><p>施設・強化・通貨をリセットし、<b>${fmt(g)} 🌑</b> を獲得します。</p>`, () => {
+      S.dm += g; S.dmE += g; S.pres++; S.cash = S.pu[3] * 1000; S.run = 0; S.gen = GEN.map(() => 0); S.up = UPS.map(() => 0);
+      log('♻️ 転生した！ダークマター +' + fmt(g)); save();
+    });
+  },
+  save() { if (save()) log('💾 セーブしました'); },
+  exp() { save(); modal(`<h3>エクスポート</h3><p>下のコードを保存してください。</p><textarea readonly onclick="this.select()">${encode()}</textarea>`); },
+  imp() {
+    modal('<h3>インポート</h3><p>エクスポートしたコードを貼り付けます。現在のデータは上書きされます。</p><textarea id="ta"></textarea>', () => {
+      try { S = norm(JSON.parse(decodeURIComponent(escape(atob($('#ta').value.trim()))))); save(); log('📥 インポートしました'); }
+      catch (e) { log('⚠ コードが正しくありません'); }
+    });
+  },
+  reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(KEY); S = def(); save(); log('データをリセットしました'); }); },
+  snd() { S.sound = !S.sound; }
+};
+
+const item = (ic, name, lv, desc, cost, ok, act, i) => `<button data-a="${act}" data-i="${i}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
+const T = {
+  shop() {
+    const k = S.amt;
+    return `<div class="amt">${[1, 10, 100, 0].map(a => `<button data-a="amt" data-i="${a}" class="${S.amt === a ? 'on' : ''}">${a ? '×' + a : 'MAX'}</button>`).join('')}</div>` + GEN.map((g, i) => {
+      const n = S.gen[i];
+      if (i > 0 && n === 0 && S.total < g[2] * .3) return '<div class="it lock">🔒 ???</div>';
+      const kk = k || Math.max(1, maxK(g[2], GROW, n, S.cash, 9999)), c = bulk(g[2], GROW, n, kk);
+      return item(g[0], g[1], n, `毎秒 ${fmt(genPs(i))} ／ 次の倍増 ${ms(n) < 5 ? MILE[ms(n)] : 'MAX'}基`, '×' + kk + '<br>' + fmt(c), c <= S.cash, 'buyG', i);
+    }).join('');
+  },
+  ups() {
+    return UPS.map((u, i) => {
+      const lv = S.up[i], c = u[3] * u[4] ** lv;
+      return lv >= (u[5] || 999) ? `<div class="it done">${u[0]} ${u[1]} MAX</div>` : item(u[0], u[1], 'Lv' + lv, u[2], fmt(c), c <= S.cash, 'buyU', i);
+    }).join('');
+  },
+  pres() {
+    const g = gain();
+    return `<div class="box">転生で施設と強化をリセットし、<b>ダークマター</b>を獲得します。累計DM1つにつき全体+2%。<br>獲得予定: <b>+${fmt(g)} 🌑</b>${g < 1 ? '(今回の累計 1M で解放)' : ''}<br><button data-a="prestige" class="big ${g > 0 ? 'ok' : ''}">転生する</button></div>` + PUP.map((u, i) => {
+      const lv = S.pu[i], c = Math.ceil(u[3] * u[4] ** lv);
+      return lv >= u[5] ? `<div class="it done">${u[0]} ${u[1]} MAX</div>` : item(u[0], u[1], 'Lv' + lv, u[2], fmt(c) + ' 🌑', c <= S.dm, 'buyP', i);
+    }).join('');
+  },
+  ach() {
+    return `<div class="ag">${ACH.map((a, i) => S.ach[i] ? `<div class="got"><span>${a[0]}</span>${a[1]}</div>` : `<div><span>${a[3] ? '❔' : '🔒'}</span>${a[3] ? '???' : a[1]}</div>`).join('')}</div>`;
+  },
+  stats() {
+    return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['ラッキー取得', S.luckies], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('');
+  },
+  save() {
+    return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>10秒ごとに自動保存されます</small></span></button>
+<button class="it ok" data-a="exp"><span class="ic">📤</span><span class="tx"><b>エクスポート</b></span></button>
+<button class="it ok" data-a="imp"><span class="ic">📥</span><span class="tx"><b>インポート</b></span></button>
+<button class="it ok" data-a="snd"><span class="ic">${S.sound ? '🔊' : '🔇'}</span><span class="tx"><b>効果音 ${S.sound ? 'ON' : 'OFF'}</b></span></button>
+<button class="it ok" data-a="reset"><span class="ic">🗑️</span><span class="tx"><b>データをリセット</b></span></button>`;
+  }
+};
+function render(force) {
+  const n = Date.now();
+  if (!force && n - rT < 400) return;
+  rT = n;
+  const h = T[tab]();
+  if (force || h !== lastH) { $('#panel').innerHTML = h; lastH = h; }
+}
+function ui() {
+  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv; $('#dm').textContent = fmt(S.dm);
+  $('#xp').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
+  $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×7' : '';
+  document.title = fmt(S.cash) + ' - 星屑ラボ';
+  render();
+}
+function tick() {
+  const n = Date.now(), dt = Math.max(0, Math.min((n - lastT) / 1000, 86400));
+  lastT = n; S.play += dt;
+  const p = ps(); S.best = Math.max(S.best, p); add(p * dt);
+  acA += S.pu[4] * 2 * dt;
+  for (let i = 0; acA >= 1 && i < 50; i++) { acA--; click(0, 0, true); }
+  acA = Math.min(acA, 1);
+  if (n - lastClick > 800) combo = 0;
+  if (S.pu[5] && n > autoT) { autoT = n + 1000; autoBuy(); }
+  if (n > luckyT) spawnLucky();
+  checkAch(); ui();
+}
+
+$('#orb').addEventListener('pointerdown', e => { e.preventDefault(); click(e.clientX, e.clientY); ui(); });
+$('#orb').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = e.target.getBoundingClientRect(); click(r.left + r.width / 2, r.top + r.height / 3); ui(); } });
+$('#panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { A[b.dataset.a](+b.dataset.i); render(true); ui(); } });
+$('#menu').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  tab = b.dataset.t; document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('on', x === b)); render(true);
+});
+
+function welcome() {
+  const n = Date.now(), parts = [];
+  const dt = Math.min((n - S.last) / 1000, (4 + 2 * S.pu[2]) * 3600), real = (n - S.last) / 1000;
+  if (real >= 60) {
+    const r = ps() * dt * Math.min(1, .5 + .1 * S.pu[2]);
+    if (r > 0) { add(r); parts.push(`<p>🌙 ${tm(real)} の不在中に <b>${fmt(r)}</b> 星屑を集めました。</p>`); }
+  }
+  const today = new Date().toDateString(), yest = new Date(n - 864e5).toDateString();
+  if (S.daily !== today) {
+    S.streak = S.daily === yest ? S.streak + 1 : 1; S.daily = today;
+    const r = Math.max(ps() * 1800, 1000) * (1 + .1 * Math.min(S.streak, 10));
+    add(r); parts.push(`<p>🎁 デイリーボーナス(${S.streak}日連続)<br><b>+${fmt(r)}</b></p>`);
+  }
+  if (parts.length) modal('<h3>おかえりなさい</h3>' + parts.join(''));
+}
+
+log('✦ 星屑を集めて、宇宙を育てよう');
+welcome(); render(true); ui(); save();
+setInterval(tick, 100);
+setInterval(save, 10000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('beforeunload', save);
