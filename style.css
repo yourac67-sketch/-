@@ -63,3 +63,4 @@ button:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
   #center{padding:16px 0}
 }
 @media(prefers-reduced-motion:reduce){#orb,.lucky{animation:none}}
+.mb input{width:100%;margin:6px 0;padding:8px;background:#0008;color:#eef;border:1px solid var(--b);border-radius:8px}
