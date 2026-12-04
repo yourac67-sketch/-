@@ -64,3 +64,10 @@ button:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
 }
 @media(prefers-reduced-motion:reduce){#orb,.lucky{animation:none}}
 .mb input{width:100%;margin:6px 0;padding:8px;background:#0008;color:#eef;border:1px solid var(--b);border-radius:8px}
+#who{background:linear-gradient(135deg,var(--a),var(--a2));border:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb{max-height:90vh;overflow:auto;overscroll-behavior:contain}
+.mb input{width:100%;margin:6px 0;padding:8px;background:#0008;color:#eef;border:1px solid var(--b);border-radius:8px}
+.mb summary{cursor:pointer;opacity:.8;margin:6px 0}
+.ql{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+#qe{color:#ff8a8a;min-height:1.2em;margin:0}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 16px;border-radius:12px;background:#15153aee;border:1px solid var(--b);box-shadow:0 4px 20px #0008}

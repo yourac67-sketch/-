@@ -26,11 +26,20 @@ function norm(o) {
   d.lv = Math.max(1, d.lv); d.v = VER;
   return d;
 }
-function load() { try { return norm(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return def(); } }
+const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
+let AC = {}; try { AC = JSON.parse(LS('stardustAcc')) || {}; } catch (e) { }
+let cur = LS('stardustCur') || ''; if (cur && !Object.hasOwn(AC, cur)) cur = '';
+const sk = () => cur ? KEY + ':' + cur : KEY;
+const has = n => Object.hasOwn(AC, n) || n === '__proto__';
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const hash = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+const saveAcc = () => LS('stardustAcc', JSON.stringify(AC));
+const setCur = n => { cur = n; LS('stardustCur', n); };
+function load() { try { return norm(JSON.parse(localStorage.getItem(sk()))); } catch (e) { return def(); } }
 let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
 
-function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
-function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + m); logs = logs.slice(-30); if (tab === 'stats') render(true); }
+function save() { S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
+function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + esc(m)); logs = logs.slice(-30); if (m[0] === '⚠' || m[0] === '👤') toast(m); if (tab === 'stats') render(true); }
 function beep(f) {
   if (!S.sound) return;
   try {
@@ -141,7 +150,7 @@ const A = {
       catch (e) { log('⚠ コードが正しくありません'); }
     });
   },
-  reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(KEY); S = def(); save(); log('データをリセットしました'); }); },
+  reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
   snd() { S.sound = !S.sound; },
   buyO(i) { const c = ORE[i][3]; if (S.ore < c) return; S.ore -= c; if (i === 0) add(Math.max(ps() * 1800, 100)); else if (i === 1) add(Math.max(ps() * 7200, 300)); else boostEnd = Math.max(boostEnd, Date.now()) + 60000; log(`🌈 ${ORE[i][1]} を購入`); },
   buyOU(i) { const u = OU[i], c = Math.ceil(u[3] * u[4] ** S.ou[i]); if (S.ou[i] >= u[5] || S.ore < c) return; S.ore -= c; S.ou[i]++; },
@@ -201,7 +210,7 @@ function render(force) {
   if (force || h !== lastH) { $('#panel').innerHTML = h; lastH = h; }
 }
 function ui() {
-  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv; $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore;
+  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv; $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#who').textContent = '👤 ' + (cur || 'ゲスト');
   $('#xp').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×7' : '';
   document.title = fmt(S.cash) + ' - 星屑ラボ';
@@ -228,6 +237,44 @@ $('#menu').addEventListener('click', e => {
   tab = b.dataset.t; document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('on', x === b)); render(true);
 });
 
+function toast(m) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = m; document.body.append(e); setTimeout(() => e.remove(), 2600); }
+function switchTo(n) { save(); setCur(n); S = load(); msInit(); boostEnd = 0; combo = 0; log(n ? '👤 「' + n + '」でログインしました' : '👤 ゲストで遊びます'); }
+function askPw(n) { modal(`<h3>🔒 ${esc(n)}</h3><input id="ap" type="password" placeholder="パスワード" autofocus>`, () => { if (hash(AC[n].s + $('#ap').value) === AC[n].h) switchTo(n); else log('⚠ パスワードが違います'); }); }
+function quick() {
+  const rows = Object.keys(AC).map((n, i) => `<button class="it ok" data-q="in" data-i="${i}"><span class="ic">${n === cur ? '✅' : '👤'}</span><span class="tx"><b>${esc(n)}</b><small>${AC[n].h ? '🔒 パスワードあり' : 'タップですぐログイン'}</small></span></button>`).join('');
+  modal(`<h3>👤 ログイン</h3><p><small>アカウントをタップするだけ。最後に使ったアカウントは次回も自動でログインされます。サーバーは使わず、データはこのブラウザ内に保存されます。</small></p>
+<div class="ql">${rows}<button class="it ok" data-q="guest"><span class="ic">🎮</span><span class="tx"><b>ゲストで遊ぶ</b><small>ログイン不要</small></span></button></div>
+<p><b>新しく作る</b>(今の進行状況を引き継ぎます)</p><input id="an" maxlength="16" placeholder="名前を入力"><details><summary>パスワードを付ける(任意)</summary><input id="ap" type="password" placeholder="パスワード"></details><p id="qe"></p><button class="big ok" data-q="new">作成してログイン</button>
+<div class="row"><button class="it" data-q="imp"><span class="tx"><b>📥 移行コードを読み込む</b></span></button>${cur ? '<button class="it" data-q="exp"><span class="tx"><b>📤 移行コードを作る</b></span></button>' : ''}</div>`);
+}
+function accExp() {
+  save(); const c = btoa(unescape(encodeURIComponent(JSON.stringify({ n: cur, s: AC[cur].s, h: AC[cur].h, d: S }))));
+  modal(`<h3>移行コード</h3><p>別の端末の「移行コードを読み込む」に貼り付けてください。</p><textarea readonly onclick="this.select()">${c}</textarea>`);
+}
+function accImp() {
+  modal('<h3>移行コードを読み込む</h3><p>アカウントとセーブを復元します。</p><textarea id="ta"></textarea>', () => {
+    try {
+      const o = JSON.parse(decodeURIComponent(escape(atob($('#ta').value.trim())))), n = String(o.n).slice(0, 16);
+      if (!n || n === '__proto__' || !o.d || typeof o.d !== 'object') throw 0;
+      if (has(n) && AC[n].h !== o.h) return log('⚠ 同名で別のアカウントが既にあります');
+      save(); AC[n] = { s: String(o.s), h: String(o.h) }; saveAcc(); setCur(n); S = norm(o.d); msInit(); save(); log('👤 「' + n + '」を復元しました');
+    } catch (e) { log('⚠ 移行コードが正しくありません'); }
+  });
+}
+$('#who').onclick = quick;
+$('#modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const q = b.dataset.q, n = Object.keys(AC)[+b.dataset.i], M = $('#modal');
+  if (q === 'new') {
+    const nm = $('#an').value.trim(), p = $('#ap').value;
+    if (!nm || has(nm)) return void ($('#qe').textContent = '名前が空か、すでに使われています');
+    const sa = Math.random().toString(36).slice(2); AC[nm] = { s: sa, h: p ? hash(sa + p) : '' }; saveAcc(); setCur(nm); save(); log('👤 「' + nm + '」を作成しました');
+  } else if (q === 'in') { if (n !== cur) { if (AC[n].h) { M.hidden = true; return askPw(n); } switchTo(n); } }
+  else if (q === 'guest') { if (cur) switchTo(''); }
+  else return q === 'exp' ? accExp() : accImp();
+  M.hidden = true; render(true); ui();
+});
+$('#modal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const o = $('#mo') || document.querySelector('[data-q=new]'); if (o) o.click(); } });
 function welcome() {
   const n = Date.now(), parts = [];
   const dt = Math.min((n - S.last) / 1000, (4 + 2 * S.pu[2]) * 3600), real = (n - S.last) / 1000;
