@@ -30,7 +30,7 @@ function load() { try { return norm(JSON.parse(localStorage.getItem(KEY))); } ca
 let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
 
 function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
-function log(m) { logs.push(m); logs = logs.slice(-3); $('#log').innerHTML = logs.join('<br>'); }
+function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + m); logs = logs.slice(-30); if (tab === 'stats') render(true); }
 function beep(f) {
   if (!S.sound) return;
   try {
@@ -183,7 +183,7 @@ const T = {
     return `<div class="ag">${ACH.map((a, i) => S.ach[i] ? `<div class="got"><span>${a[0]}</span>${a[1]}</div>` : `<div><span>${a[3] ? '❔' : '🔒'}</span>${a[3] ? '???' : a[1]}</div>`).join('')}</div>`;
   },
   stats() {
-    return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('');
+    return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('') + `<div class="box"><b>ログ</b><br><small>${logs.length ? logs.slice().reverse().join('<br>') : 'まだありません'}</small></div>`;
   },
   save() {
     return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>10秒ごとに自動保存されます</small></span></button>
