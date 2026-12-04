@@ -35,10 +35,11 @@ const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const hash = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const saveAcc = () => LS('stardustAcc', JSON.stringify(AC));
 const setCur = n => { cur = n; LS('stardustCur', n); };
+let peerT = 0; const follower = () => !document.hasFocus() && Date.now() - peerT < 6000;
 function load() { try { return norm(JSON.parse(localStorage.getItem(sk()))); } catch (e) { return def(); } }
 let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
 
-function save() { S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
+function save() { if (follower()) return true; S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
 function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + esc(m)); logs = logs.slice(-30); if (m[0] === '⚠' || m[0] === '👤') toast(m); if (tab === 'stats') render(true); }
 function beep(f) {
   if (!S.sound) return;
@@ -195,7 +196,7 @@ const T = {
     return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('') + `<div class="box"><b>ログ</b><br><small>${logs.length ? logs.slice().reverse().join('<br>') : 'まだありません'}</small></div>`;
   },
   save() {
-    return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>10秒ごとに自動保存されます</small></span></button>
+    return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>2秒ごとに自動保存され、他のタブにも即反映されます</small></span></button>
 <button class="it ok" data-a="exp"><span class="ic">📤</span><span class="tx"><b>エクスポート</b></span></button>
 <button class="it ok" data-a="imp"><span class="ic">📥</span><span class="tx"><b>インポート</b></span></button>
 <button class="it ok" data-a="snd"><span class="ic">${S.sound ? '🔊' : '🔇'}</span><span class="tx"><b>効果音 ${S.sound ? 'ON' : 'OFF'}</b></span></button>
@@ -275,6 +276,19 @@ $('#modal').addEventListener('click', e => {
   M.hidden = true; render(true); ui();
 });
 $('#modal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const o = $('#mo') || document.querySelector('[data-q=new]'); if (o) o.click(); } });
+window.addEventListener('storage', e => {
+  if (e.storageArea !== localStorage) return;
+  try {
+    if (e.key === 'stardustAcc') AC = JSON.parse(e.newValue) || {};
+    else if (e.key === 'stardustCur') {
+      const n = e.newValue || '';
+      if (!document.hasFocus() && n !== cur && (n === '' || has(n))) { cur = n; S = load(); msInit(); boostEnd = 0; combo = 0; peerT = Date.now(); log('🔄 他のタブに合わせて「' + (n || 'ゲスト') + '」に切り替えました'); render(true); ui(); }
+    } else if (e.key === sk()) {
+      peerT = Date.now();
+      if (!document.hasFocus() && e.newValue) { S = norm(JSON.parse(e.newValue)); msInit(); render(true); ui(); }
+    }
+  } catch (err) { }
+});
 function welcome() {
   const n = Date.now(), parts = [];
   const dt = Math.min((n - S.last) / 1000, (4 + 2 * S.pu[2]) * 3600), real = (n - S.last) / 1000;
@@ -294,6 +308,6 @@ function welcome() {
 log('✦ 星屑を集めて、宇宙を育てよう');
 welcome(); render(true); ui(); save();
 setInterval(tick, 100);
-setInterval(save, 10000);
+setInterval(save, 2000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('beforeunload', save);
