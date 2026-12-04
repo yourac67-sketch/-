@@ -26,19 +26,10 @@ function norm(o) {
   d.lv = Math.max(1, d.lv); d.v = VER;
   return d;
 }
-const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
-let AC = {}; try { AC = JSON.parse(LS('stardustAcc')) || {}; } catch (e) { }
-let cur = LS('stardustCur') || ''; if (cur && !Object.hasOwn(AC, cur)) cur = '';
-const sk = () => cur ? KEY + ':' + cur : KEY;
-const has = n => Object.hasOwn(AC, n) && n !== '__proto__';
-const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const hash = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
-const saveAcc = () => LS('stardustAcc', JSON.stringify(AC));
-const setCur = n => { cur = n; LS('stardustCur', n); };
-function load() { try { return norm(JSON.parse(localStorage.getItem(sk()))); } catch (e) { return def(); } }
+function load() { try { return norm(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return def(); } }
 let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
 
-function save() { S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
+function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
 function log(m) { logs.push(m); logs = logs.slice(-3); $('#log').innerHTML = logs.join('<br>'); }
 function beep(f) {
   if (!S.sound) return;
@@ -150,36 +141,11 @@ const A = {
       catch (e) { log('⚠ コードが正しくありません'); }
     });
   },
-  reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
+  reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(KEY); S = def(); save(); log('データをリセットしました'); }); },
   snd() { S.sound = !S.sound; },
   buyO(i) { const c = ORE[i][3]; if (S.ore < c) return; S.ore -= c; if (i === 0) add(Math.max(ps() * 1800, 100)); else if (i === 1) add(Math.max(ps() * 7200, 300)); else boostEnd = Math.max(boostEnd, Date.now()) + 60000; log(`🌈 ${ORE[i][1]} を購入`); },
   buyOU(i) { const u = OU[i], c = Math.ceil(u[3] * u[4] ** S.ou[i]); if (S.ou[i] >= u[5] || S.ore < c) return; S.ore -= c; S.ou[i]++; },
-  claim(i) { msInit(); const m = MS[i]; if (!S.ms.got[i] && m[1]() >= m[2]) { S.ms.got[i] = 1; m[4](); log('📜 ミッション達成: ' + m[0] + ' → ' + m[3]); beep(700); } },
-  accNew() {
-    modal(`<h3>アカウントを作る</h3><input id="an" maxlength="16" placeholder="アカウント名"><input id="ap" type="password" placeholder="パスワード(空欄でもOK)"><p><small>今の進行状況を引き継ぎます。</small></p>`, () => {
-      const n = $('#an').value.trim(), p = $('#ap').value;
-      if (!n || n === '__proto__' || has(n)) return log('⚠ 名前が空か、すでに使われています');
-      const sa = Math.random().toString(36).slice(2); AC[n] = { s: sa, h: p ? hash(sa + p) : '' }; saveAcc(); setCur(n); save(); log('👤 アカウント「' + n + '」を作成しました');
-    });
-  },
-  accIn(i) {
-    const n = Object.keys(AC)[i]; if (n === undefined || n === cur) return;
-    const go = () => { save(); setCur(n); S = load(); msInit(); boostEnd = 0; combo = 0; log('👤 「' + n + '」でログインしました'); };
-    if (!AC[n].h) return go();
-    modal(`<h3>「${esc(n)}」にログイン</h3><input id="ap" type="password" placeholder="パスワード">`, () => { if (hash(AC[n].s + $('#ap').value) === AC[n].h) go(); else log('⚠ パスワードが違います'); });
-  },
-  accOut() { save(); setCur(''); S = load(); msInit(); boostEnd = 0; combo = 0; log('ゲストに切り替えました'); },
-  accExp() { save(); const c = btoa(unescape(encodeURIComponent(JSON.stringify({ n: cur, s: AC[cur].s, h: AC[cur].h, d: S })))); modal(`<h3>移行コード</h3><p>別の端末の「移行コードを読み込む」に貼り付けてください。</p><textarea readonly onclick="this.select()">${c}</textarea>`); },
-  accImp() {
-    modal('<h3>移行コードを読み込む</h3><p>アカウントとセーブを復元します。</p><textarea id="ta"></textarea>', () => {
-      try {
-        const o = JSON.parse(decodeURIComponent(escape(atob($('#ta').value.trim())))), n = String(o.n).slice(0, 16);
-        if (!n || n === '__proto__' || typeof o.d !== 'object') throw 0;
-        if (has(n) && AC[n].h !== o.h) return log('⚠ 同名で別のアカウントが既にあります');
-        save(); AC[n] = { s: String(o.s), h: String(o.h) }; saveAcc(); setCur(n); S = norm(o.d); msInit(); save(); log('📥 「' + n + '」を復元しました');
-      } catch (e) { log('⚠ 移行コードが正しくありません'); }
-    });
-  }
+  claim(i) { msInit(); const m = MS[i]; if (!S.ms.got[i] && m[1]() >= m[2]) { S.ms.got[i] = 1; m[4](); log('📜 ミッション達成: ' + m[0] + ' → ' + m[3]); beep(700); } }
 };
 
 const item = (ic, name, lv, desc, cost, ok, act, i) => `<button data-a="${act}" data-i="${i}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
@@ -190,13 +156,6 @@ const T = {
   mis() {
     msInit();
     return `<div class="box">毎日リセットされるミッションです。</div>` + MS.map((m, i) => { const p = Math.min(m[1](), m[2]); return S.ms.got[i] ? `<div class="it done">✔ ${m[0]}</div>` : item('📜', m[0], Math.floor(p) + '/' + m[2], '報酬: ' + m[3], p >= m[2] ? '受け取る' : '', p >= m[2], 'claim', i); }).join('');
-  },
-  acc() {
-    return `<div class="box">現在: <b>${cur ? esc(cur) : 'ゲスト(ログインなし)'}</b><br><small>ログインしなくても遊べます。アカウントを作るとセーブを名前ごとに分けて保存でき、移行コードで他の端末へ移せます。サーバーは使わず、データはこのブラウザ内に保存されます。パスワードは端末内での簡易ロックで、強い暗号化ではありません。</small></div>`
-      + `<button class="it ok" data-a="accNew"><span class="ic">➕</span><span class="tx"><b>アカウントを作る</b></span></button>`
-      + Object.keys(AC).map((n, i) => `<button class="it ok" data-a="accIn" data-i="${i}"><span class="ic">${n === cur ? '✅' : '👤'}</span><span class="tx"><b>${esc(n)}</b><small>${AC[n].h ? 'パスワードあり' : 'パスワードなし'}</small></span></button>`).join('')
-      + (cur ? `<button class="it ok" data-a="accExp"><span class="ic">📤</span><span class="tx"><b>移行コードを作る</b></span></button><button class="it ok" data-a="accOut"><span class="ic">🚪</span><span class="tx"><b>ゲストに戻る</b></span></button>` : '')
-      + `<button class="it ok" data-a="accImp"><span class="ic">📥</span><span class="tx"><b>移行コードを読み込む</b></span></button>`;
   },
   shop() {
     const k = S.amt;
