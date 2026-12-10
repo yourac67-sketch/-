@@ -14,7 +14,7 @@ const GEN = [['⛏️', '星屑採集機', 15, .2], ['🌙', '月面ドリル', 
 const GROW = 1.15, MILE = [25, 50, 100, 200, 400];
 // [icon, name, desc, base cost, growth, max]
 const UPS = [['👆', 'クリック強化', 'クリック基礎値 +2', 50, 1.55], ['⚡', 'クリティカル率', '+1%(基本5%・最大50%)', 400, 1.9, 45], ['💥', 'クリティカル倍率', '+0.5倍(基本5倍)', 900, 1.8], ['🌟', '全体倍率', '全体 +10%', 5e3, 2.6], ['🔗', 'シナジー', 'クリックが毎秒産出の1%×Lv加算', 2e4, 2.4]];
-const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設を自動で購入(新システム)', 20, 1, 1]];
+const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設を自動で購入(新システム)', 20, 1, 1], ['🌠', 'ボーナス延長', 'ボーナスタイムが10秒長くなる', 4, 2.2, 10], ['🔮', '共鳴するボーナス', 'ボーナス倍率のDM係数 +0.25', 6, 2.4, 10], ['🎲', '宝箱の導き', '宝箱の出現間隔 -8%', 6, 2.3, 8], ['💎', '鉱石の導き', '虹の鉱石のドロップ率 +25%', 8, 2.4, 8], ['🗡️', 'クリティカル極意', 'クリティカル倍率 +1倍', 3, 2, 20], ['🌑', '暗黒の共鳴', 'DM1つの全体ボーナス +0.5%', 10, 2.6, 10]];
 const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1]];
 const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0], chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
@@ -53,7 +53,8 @@ function beep(f) {
 
 const ms = n => MILE.filter(x => n >= x).length;
 const need = lv => 40 * 1.3 ** lv;
-const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + .02 * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? 7 : 1);
+const bmul = () => 7 + S.dm * (.5 + .25 * S.pu[7]), bdur = () => 1e4 * S.pu[6];
+const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + (.02 + .005 * S.pu[11]) * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
 const genPs = i => GEN[i][3] * 2 ** ms(S.gen[i]) * gm() * 1.5 ** S.pu[1];
 const ps = () => GEN.reduce((a, g, i) => a + genPs(i) * S.gen[i], 0);
 const clickVal = () => (1 + 2 * S.up[0]) * gm() * 1.5 ** S.pu[0] + ps() * .01 * S.up[4];
@@ -71,7 +72,7 @@ function click(x, y, auto) {
   if (!auto) { combo = n - lastClick < 800 ? combo + 1 : 1; lastClick = n; }
   let v = clickVal() * (1 + Math.min(combo, 50) * .02);
   const crit = Math.random() < .05 + .01 * S.up[1];
-  if (crit) { v *= 5 + .5 * S.up[2]; S.crits++; }
+  if (crit) { v *= 5 + .5 * S.up[2] + S.pu[10]; S.crits++; }
   add(v); S.clicks++;
   if (auto) return;
   beep(crit ? 880 : 300 + Math.min(combo, 50) * 6);
@@ -101,13 +102,13 @@ function buyP(i) {
 function autoBuy() { GEN.forEach((g, i) => { const c = g[2] * GROW ** S.gen[i]; if (S.cash >= c) { S.cash -= c; S.gen[i]++; } }); }
 
 const RAR = [['木の宝箱', '📦', 60, 13], ['銀の宝箱', '🧰', 25, 10], ['金の宝箱', '🏆', 12, 8], ['虹の宝箱', '🌈', 3, 6]], RC = ['#c9a36b', '#cfe', '#ffd84d', '#ff7cf2'];
-const ORE = [['👝', '星屑の袋', '毎秒産出30分ぶんの星屑', 1], ['⏳', '時の砂', '毎秒産出2時間ぶんの星屑', 3], ['✨', 'ボーナスタイム', '全て×7を60秒', 2]];
+const ORE = [['👝', '星屑の袋', '毎秒産出30分ぶんの星屑', 1], ['⏳', '時の砂', '毎秒産出2時間ぶんの星屑', 3], ['✨', 'ボーナスタイム', '全体ボーナスを60秒(倍率は所持ダークマターで増加)', 2]];
 const OU = [['🍀', '幸運のお守り', '高レア宝箱が出やすくなる', 5, 2, 6], ['🌈', '虹の加速器', '全体 +5%', 10, 2, 10]];
 const MS = [['クリック300回', () => S.clicks - S.ms.c, 300, '星屑30分ぶん', () => add(Math.max(ps() * 1800, 500))], ['宝箱を3個開ける', () => S.luckies - S.ms.l, 3, '🌈 虹の鉱石 ×1', () => { S.ore++; S.oreE++; }], ['10分プレイ', () => S.play - S.ms.p, 600, '星屑1時間ぶん', () => add(Math.max(ps() * 3600, 1000))]];
 function msInit() { const t = new Date().toDateString(); if (!S.ms || S.ms.d !== t || !Array.isArray(S.ms.got)) S.ms = { d: t, c: S.clicks, l: S.luckies, p: S.play, got: [0, 0, 0] }; }
 function rollRar() { const w = RAR.map((r, i) => r[2] * (i ? 1 + .25 * S.ou[0] * i : 1)); let x = Math.random() * w.reduce((a, b) => a + b); const k = w.findIndex(v => (x -= v) < 0); return k < 0 ? 0 : k; }
 function spawnLucky() {
-  luckyT = Date.now() + (45 + Math.random() * 60) * 1000;
+  luckyT = Date.now() + (45 + Math.random() * 60) * 1000 * .92 ** S.pu[8];
   const r = rollRar(), e = document.createElement('button');
   e.className = 'lucky'; e.textContent = RAR[r][1]; e.setAttribute('aria-label', RAR[r][0]);
   e.style.cssText = `left:${10 + Math.random() * 75}%;top:${12 + Math.random() * 65}%;filter:drop-shadow(0 0 12px ${RC[r]})`;
@@ -118,8 +119,8 @@ function lucky(r) {
   S.luckies++; S.chest[r]++;
   const g = Math.max(ps() * 300 * [1, 3, 10, 40][r], 50), out = ['星屑 +' + fmt(g)];
   add(g);
-  if (Math.random() < .35 + .15 * r) { boostEnd = Math.max(boostEnd, Date.now()) + (20 + 10 * r) * 1000; out.push('ボーナスタイム ×7'); }
-  if (Math.random() < [.02, .08, .25, 1][r]) { const o = r === 3 ? 2 + Math.floor(Math.random() * 3) : 1 + (r === 2 && Math.random() < .3 ? 1 : 0); S.ore += o; S.oreE += o; out.push('🌈 虹の鉱石 ×' + o); }
+  if (Math.random() < .35 + .15 * r) { boostEnd = Math.max(boostEnd, Date.now()) + (20 + 10 * r) * 1000 + bdur(); out.push('ボーナスタイム ×' + fmt(bmul())); }
+  if (Math.random() < [.02, .08, .25, 1][r] * (1 + .25 * S.pu[9])) { const o = r === 3 ? 2 + Math.floor(Math.random() * 3) : 1 + (r === 2 && Math.random() < .3 ? 1 : 0); S.ore += o; S.oreE += o; out.push('🌈 虹の鉱石 ×' + o); }
   log(`${RAR[r][1]} ${RAR[r][0]}: ${out.join(' ／ ')}`); beep(500 + r * 150);
 }
 function checkAch() { msInit(); ACH.forEach((a, i) => { if (!S.ach[i] && a[2](S)) { S.ach[i] = 1; log('🏆 実績解除: ' + a[1] + '(全体+2%)'); beep(660); } }); }
@@ -153,7 +154,7 @@ const A = {
   },
   reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
   snd() { S.sound = !S.sound; },
-  buyO(i) { const c = ORE[i][3]; if (S.ore < c) return; S.ore -= c; if (i === 0) add(Math.max(ps() * 1800, 100)); else if (i === 1) add(Math.max(ps() * 7200, 300)); else boostEnd = Math.max(boostEnd, Date.now()) + 60000; log(`🌈 ${ORE[i][1]} を購入`); },
+  buyO(i) { const c = ORE[i][3]; if (S.ore < c) return; S.ore -= c; if (i === 0) add(Math.max(ps() * 1800, 100)); else if (i === 1) add(Math.max(ps() * 7200, 300)); else boostEnd = Math.max(boostEnd, Date.now()) + 60000 + bdur(); log(`🌈 ${ORE[i][1]} を購入`); },
   buyOU(i) { const u = OU[i], c = Math.ceil(u[3] * u[4] ** S.ou[i]); if (S.ou[i] >= u[5] || S.ore < c) return; S.ore -= c; S.ou[i]++; },
   claim(i) { msInit(); const m = MS[i]; if (!S.ms.got[i] && m[1]() >= m[2]) { S.ms.got[i] = 1; m[4](); log('📜 ミッション達成: ' + m[0] + ' → ' + m[3]); beep(700); } }
 };
@@ -184,7 +185,7 @@ const T = {
   },
   pres() {
     const g = gain();
-    return `<div class="box">転生で施設と強化をリセットし、<b>ダークマター</b>を獲得します。累計DM1つにつき全体+2%。<br>獲得予定: <b>+${fmt(g)} 🌑</b>${g < 1 ? '(今回の累計 1M で解放)' : ''}<br><button data-a="prestige" class="big ${g > 0 ? 'ok' : ''}">転生する</button></div>` + PUP.map((u, i) => {
+    return `<div class="box">転生で施設と強化をリセットし、<b>ダークマター</b>を獲得します。累計DM1つにつき全体+2%。<br>未使用(所持)のDMは、ボーナスタイムの倍率を1つにつき+0.5します(現在 ×${fmt(bmul())})。使うか貯めるかが選べます。<br>獲得予定: <b>+${fmt(g)} 🌑</b>${g < 1 ? '(今回の累計 1M で解放)' : ''}<br><button data-a="prestige" class="big ${g > 0 ? 'ok' : ''}">転生する</button></div>` + PUP.map((u, i) => {
       const lv = S.pu[i], c = Math.ceil(u[3] * u[4] ** lv);
       return lv >= u[5] ? `<div class="it done">${u[0]} ${u[1]} MAX</div>` : item(u[0], u[1], 'Lv' + lv, u[2], fmt(c) + ' 🌑', c <= S.dm, 'buyP', i);
     }).join('');
@@ -213,7 +214,7 @@ function render(force) {
 function ui() {
   $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv; $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#who').textContent = '👤 ' + (cur || 'ゲスト');
   $('#xp').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
-  $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×7' : '';
+  $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×' + fmt(bmul()) + '(残り' + Math.ceil((boostEnd - Date.now()) / 1000) + '秒)' : '';
   document.title = fmt(S.cash) + ' - 星屑ラボ';
   render();
 }
