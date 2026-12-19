@@ -14,15 +14,16 @@ const GEN = [['⛏️', '星屑採集機', 15, .2], ['🌙', '月面ドリル', 
 const GROW = 1.15, MILE = [25, 50, 100, 200, 400];
 // [icon, name, desc, base cost, growth, max]
 const UPS = [['👆', 'クリック強化', 'クリック基礎値 +2', 50, 1.55], ['⚡', 'クリティカル率', '+1%(基本5%・最大50%)', 400, 1.9, 45], ['💥', 'クリティカル倍率', '+0.5倍(基本5倍)', 900, 1.8], ['🌟', '全体倍率', '全体 +10%', 5e3, 2.6], ['🔗', 'シナジー', 'クリックが毎秒産出の1%×Lv加算', 2e4, 2.4]];
-const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設を自動で購入(新システム)', 20, 1, 1], ['🌠', 'ボーナス延長', 'ボーナスタイムが10秒長くなる', 4, 2.2, 10], ['🔮', '共鳴するボーナス', 'ボーナス倍率のDM係数 +0.25', 6, 2.4, 10], ['🎲', '宝箱の導き', '宝箱の出現間隔 -8%', 6, 2.3, 8], ['💎', '鉱石の導き', '虹の鉱石のドロップ率 +25%', 8, 2.4, 8], ['🗡️', 'クリティカル極意', 'クリティカル倍率 +1倍', 3, 2, 20], ['🌑', '暗黒の共鳴', 'DM1つの全体ボーナス +0.5%', 10, 2.6, 10]];
+const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設・強化・DM強化・鉱石強化を自動購入。Lvごとに速くなる(1秒→0.1秒間隔)', 20, 1.6, 10], ['🌠', 'ボーナス延長', 'ボーナスタイムが10秒長くなる', 4, 2.2, 10], ['🔮', '共鳴するボーナス', 'ボーナス倍率のDM係数 +0.25', 6, 2.4, 10], ['🎲', '宝箱の導き', '宝箱の出現間隔 -8%', 6, 2.3, 8], ['💎', '鉱石の導き', '虹の鉱石のドロップ率 +25%', 8, 2.4, 8], ['🗡️', 'クリティカル極意', 'クリティカル倍率 +1倍', 3, 2, 20], ['🌑', '暗黒の共鳴', 'DM1つの全体ボーナス +0.5%', 10, 2.6, 10]];
 const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0], chest: [0, 0, 0, 0], ms: null });
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0], auto: [1, 1, 1, 1], chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
   for (const k in d) { const v = o[k]; if (typeof v === typeof d[k] && (typeof v !== 'number' || isFinite(v))) d[k] = v; }
-  ['gen', 'up', 'pu', 'ou', 'chest'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
+  ['gen', 'up', 'pu', 'ou', 'chest', 'auto'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
   d.ach = o.ach && typeof o.ach === 'object' ? o.ach : {};
+  if (!Array.isArray(o.auto)) d.auto = [1, 1, 1, 1];
   d.lv = Math.max(1, d.lv); d.v = VER;
   return d;
 }
@@ -134,7 +135,18 @@ function buyP(i) {
   if (lv >= u[5] || c > S.dm) return;
   S.dm -= c; S.pu[i]++;
 }
-function autoBuy() { GEN.forEach((g, i) => { const c = g[2] * GROW ** S.gen[i]; if (S.cash >= c) { S.cash -= c; S.gen[i]++; } }); }
+const autoMs = () => Math.max(100, 1000 * .75 ** (S.pu[5] - 1)), AN = ['施設', '強化', 'ダークマター強化', '鉱石強化'];
+function autoBuy() {
+  const a = S.auto;
+  if (a[0]) GEN.forEach((g, i) => { const c = g[2] * GROW ** S.gen[i]; if (S.cash >= c) { S.cash -= c; S.gen[i]++; } });
+  if (a[1]) UPS.forEach((u, i) => buyU(i));
+  if (a[2]) PUP.forEach((u, i) => buyP(i));
+  if (a[3]) OU.forEach((u, i) => A.buyOU(i));
+}
+function autoUI() {
+  if (!S.pu[5]) return '<div class="box"><small>⚙️ 自動購入は、ダークマター強化で解放されます</small></div>';
+  return AN.map((n, i) => `<button class="it ${S.auto[i] ? 'ok' : ''}" data-a="atg" data-i="${i}"><span class="ic">⚙️</span><span class="tx"><b>自動購入: ${n}</b><small>${S.auto[i] ? 'ON' : 'OFF'}(${Math.round(autoMs())}msごと)</small></span></button>`).join('');
+}
 
 const RAR = [['木の宝箱', '📦', 60, 13], ['銀の宝箱', '🧰', 25, 10], ['金の宝箱', '🏆', 12, 8], ['虹の宝箱', '🌈', 3, 6]], RC = ['#c9a36b', '#cfe', '#ffd84d', '#ff7cf2'];
 const ORE = [['👝', '星屑の袋', '毎秒産出30分ぶんの星屑', 1], ['⏳', '時の砂', '毎秒産出2時間ぶんの星屑', 3], ['✨', 'ボーナスタイム', '全体ボーナスを60秒(倍率は所持ダークマターで増加)', 2]];
@@ -188,6 +200,7 @@ const A = {
     });
   },
   reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
+  atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
   snd() { S.sound = !S.sound; },
   buyO(i) { const c = ORE[i][3]; if (S.ore < c) return; S.ore -= c; if (i === 0) add(Math.max(ps() * 1800, 100)); else if (i === 1) add(Math.max(ps() * 7200, 300)); else boostEnd = Math.max(boostEnd, Date.now()) + 60000 + bdur(); log(`🌈 ${ORE[i][1]} を購入`); },
   buyOU(i) { const u = OU[i], c = Math.ceil(u[3] * u[4] ** S.ou[i]); if (S.ou[i] >= u[5] || S.ore < c) return; S.ore -= c; S.ou[i]++; },
@@ -235,7 +248,7 @@ const T = {
     return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>2秒ごとに自動保存され、他のタブにも即反映されます</small></span></button>
 <button class="it ok" data-a="exp"><span class="ic">📤</span><span class="tx"><b>エクスポート</b></span></button>
 <button class="it ok" data-a="imp"><span class="ic">📥</span><span class="tx"><b>インポート</b></span></button>
-<button class="it ok" data-a="snd"><span class="ic">${S.sound ? '🔊' : '🔇'}</span><span class="tx"><b>効果音 ${S.sound ? 'ON' : 'OFF'}</b></span></button>
+${autoUI()}<button class="it ok" data-a="snd"><span class="ic">${S.sound ? '🔊' : '🔇'}</span><span class="tx"><b>効果音 ${S.sound ? 'ON' : 'OFF'}</b></span></button>
 <button class="it ok" data-a="reset"><span class="ic">🗑️</span><span class="tx"><b>データをリセット</b></span></button>`;
   }
 };
@@ -261,7 +274,7 @@ function tick() {
   for (let i = 0; acA >= 1 && i < 50; i++) { acA--; click(0, 0, true); }
   acA = Math.min(acA, 1);
   if (n - lastClick > 800) combo = 0;
-  if (S.pu[5] && n > autoT) { autoT = n + 1000; autoBuy(); }
+  if (S.pu[5] && n > autoT) { autoT = n + autoMs(); autoBuy(); }
   if (n > luckyT) spawnLucky();
   checkAch(); ui();
 }
