@@ -34,12 +34,47 @@ const has = n => Object.hasOwn(AC, n) || n === '__proto__';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const hash = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const saveAcc = () => LS('stardustAcc', JSON.stringify(AC));
-const setCur = n => { cur = n; LS('stardustCur', n); };
+const setCur = n => { cur = n; LS('stardustCur', n); watchCloud(); };
+let db = null, unsub = null, firstSnap = false, lastPush = 0, pushing = false;
+const DEV = Math.random().toString(36).slice(2), cdoc = n => db.doc('acc/' + hash(n));
+async function initCloud() { try { if (!window.claude || !claude.use) return; db = await claude.use('db'); if (db) { log('☁️ クラウド同期が有効です(別の端末からもログインできます)'); watchCloud(); } } catch (e) { db = null; } }
+function pushCloud(force) {
+  if (!db || !cur || pushing || !has(cur)) return;
+  const n = Date.now(); if (!force && n - lastPush < 8000) return;
+  lastPush = n; pushing = true;
+  cdoc(cur).set({ n: cur, s: AC[cur].s, h: AC[cur].h, t: n, by: DEV, d: JSON.stringify(S) }).catch(() => { }).finally(() => { pushing = false; });
+}
+function watchCloud() {
+  if (unsub) { try { unsub(); } catch (e) { } unsub = null; }
+  if (!db || !cur) return;
+  firstSnap = true;
+  try {
+    unsub = cdoc(cur).onSnapshot(snap => {
+      const d = snap.exists ? snap.data() : null;
+      if (!d) { if (firstSnap && !snap.metadata.fromCache) { firstSnap = false; pushCloud(true); } return; }
+      if (d.by === DEV) { firstSnap = false; return; }
+      peerT = Date.now();
+      if (firstSnap) { if (snap.metadata.fromCache) return; firstSnap = false; if (!(d.t > S.last)) return pushCloud(true); } else if (document.hasFocus()) return;
+      try { S = norm(JSON.parse(d.d)); msInit(); localStorage.setItem(sk(), JSON.stringify(S)); render(true); ui(); } catch (e) { }
+    }, () => { });
+  } catch (e) { }
+}
+async function cloudHas(n) { try { return (await cdoc(n).get()).exists; } catch (e) { return false; } }
+async function cloudLogin(n, p) {
+  const err = m => { $('#qe').textContent = m; return false; };
+  if (!n || n === '__proto__') return err('アカウント名を入力してください');
+  try {
+    const snap = await cdoc(n).get(); if (!snap.exists) return err('クラウドにそのアカウントがありません');
+    const d = snap.data();
+    if (d.h && hash(d.s + p) !== d.h) return err('パスワードが違います');
+    save(); AC[n] = { s: String(d.s), h: String(d.h) }; saveAcc(); setCur(n); S = norm(JSON.parse(d.d)); msInit(); save(); log('👤 「' + n + '」でログインしました(クラウド)'); return true;
+  } catch (e) { return err('クラウドに接続できませんでした'); }
+}
 let peerT = 0; const follower = () => !document.hasFocus() && Date.now() - peerT < 6000;
 function load() { try { return norm(JSON.parse(localStorage.getItem(sk()))); } catch (e) { return def(); } }
 let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
 
-function save() { if (follower()) return true; S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
+function save() { if (follower()) return true; S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); pushCloud(); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
 function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + esc(m)); logs = logs.slice(-30); if (m[0] === '⚠' || m[0] === '👤') toast(m); if (tab === 'stats') render(true); }
 function beep(f) {
   if (!S.sound) return;
@@ -247,6 +282,7 @@ function quick() {
   modal(`<h3>👤 ログイン</h3><p><small>アカウントをタップするだけ。最後に使ったアカウントは次回も自動でログインされます。サーバーは使わず、データはこのブラウザ内に保存されます。</small></p>
 <div class="ql">${rows}<button class="it ok" data-q="guest"><span class="ic">🎮</span><span class="tx"><b>ゲストで遊ぶ</b><small>ログイン不要</small></span></button></div>
 <p><b>新しく作る</b>(今の進行状況を引き継ぎます)</p><input id="an" maxlength="16" placeholder="名前を入力"><details><summary>パスワードを付ける(任意)</summary><input id="ap" type="password" placeholder="パスワード"></details><p id="qe"></p><button class="big ok" data-q="new">作成してログイン</button>
+${db ? '<p><b>☁️ 他の端末のアカウントでログイン</b></p><input id="cn" maxlength="16" placeholder="アカウント名"><input id="cp" type="password" placeholder="パスワード(なければ空欄)"><button class="big ok" data-q="cloud">クラウドからログイン</button>' : '<p><small>☁️ 端末間のログインは、公開版ページ(Claudeで開く版)で使えます。</small></p>'}
 <div class="row"><button class="it" data-q="imp"><span class="tx"><b>📥 移行コードを読み込む</b></span></button>${cur ? '<button class="it" data-q="exp"><span class="tx"><b>📤 移行コードを作る</b></span></button>' : ''}</div>`);
 }
 function accExp() {
@@ -264,15 +300,17 @@ function accImp() {
   });
 }
 $('#who').onclick = quick;
-$('#modal').addEventListener('click', e => {
+$('#modal').addEventListener('click', async e => {
   const b = e.target.closest('[data-q]'); if (!b) return;
   const q = b.dataset.q, n = Object.keys(AC)[+b.dataset.i], M = $('#modal');
   if (q === 'new') {
     const nm = $('#an').value.trim(), p = $('#ap').value;
     if (!nm || has(nm)) return void ($('#qe').textContent = '名前が空か、すでに使われています');
+    if (db && await cloudHas(nm)) return void ($('#qe').textContent = 'この名前はクラウドで使用済みです。下の「他の端末のアカウント」からログインしてください');
     const sa = Math.random().toString(36).slice(2); AC[nm] = { s: sa, h: p ? hash(sa + p) : '' }; saveAcc(); setCur(nm); save(); log('👤 「' + nm + '」を作成しました');
   } else if (q === 'in') { if (n !== cur) { if (AC[n].h) { M.hidden = true; return askPw(n); } switchTo(n); } }
   else if (q === 'guest') { if (cur) switchTo(''); }
+  else if (q === 'cloud') { if (!(await cloudLogin($('#cn').value.trim(), $('#cp').value))) return; }
   else return q === 'exp' ? accExp() : accImp();
   M.hidden = true; render(true); ui();
 });
@@ -309,6 +347,7 @@ function welcome() {
 log('✦ 星屑を集めて、宇宙を育てよう');
 welcome(); render(true); ui(); save();
 setInterval(tick, 100);
+initCloud();
 setInterval(save, 2000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('beforeunload', save);
