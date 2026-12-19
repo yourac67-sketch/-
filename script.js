@@ -16,15 +16,18 @@ const GROW = 1.15, MILE = [25, 50, 100, 200, 400];
 // [icon, name, desc, base cost, growth, max]
 const UPS = [['👆', 'クリック強化', 'クリック基礎値 +2', 50, 1.55], ['⚡', 'クリティカル率', '+1%(基本5%・最大50%)', 400, 1.9, 45], ['💥', 'クリティカル倍率', '+0.5倍(基本5倍)', 900, 1.8], ['🌟', '全体倍率', '全体 +10%', 5e3, 2.6], ['🔗', 'シナジー', 'クリックが毎秒産出の1%×Lv加算', 2e4, 2.4]];
 const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設・強化・DM強化・鉱石強化を自動購入。Lvごとに速くなる(1秒→0.1秒間隔)', 20, 1.6, 10], ['🌠', 'ボーナス延長', 'ボーナスタイムが10秒長くなる', 4, 2.2, 10], ['🔮', '共鳴するボーナス', 'ボーナス倍率のDM係数 +0.25', 6, 2.4, 10], ['🎲', '宝箱の導き', '宝箱の出現間隔 -8%', 6, 2.3, 8], ['💎', '鉱石の導き', '虹の鉱石のドロップ率 +25%', 8, 2.4, 8], ['🗡️', 'クリティカル極意', 'クリティカル倍率 +1倍', 3, 2, 20], ['🌑', '暗黒の共鳴', 'DM1つの全体ボーナス +0.5%', 10, 2.6, 10]];
-const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0], theme: 0, notn: 0, auto: [1, 1, 1, 1], chest: [0, 0, 0, 0], ms: null });
+const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1], ['🤖', '自動化の始まり', s => s.pu[5] >= 1], ['🧰', '宝箱20個', s => s.luckies >= 20], ['📈', '毎秒 1M', s => s.best >= 1e6], ['🔮', '転生10回', s => s.pres >= 10], ['⭐', 'Lv20', s => s.lv >= 20], ['💎', '鉱石10個', s => s.oreE >= 10], ['🔬', '研究者', s => s.rs.some(x => x)]];
+// [icon, name, desc, cost, seconds]
+const RS = [['🔬', '効率化研究', '全体 +10%', 1e4, 60], ['🧪', 'クリック理論', 'クリック ×1.5', 1e5, 180], ['📡', '宝箱レーダー', '宝箱の出現間隔 -15%', 1e6, 300], ['🧬', '生産最適化', '施設の生産 ×1.5', 1e7, 600], ['⛏️', '深宇宙探査', '虹の鉱石のドロップ +50%', 5e7, 900], ['⚛️', '量子錬成', '全体 ×2', 1e9, 1800]];
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, auto: [1, 1, 1, 1], nt: [1, 1], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
   for (const k in d) { const v = o[k]; if (typeof v === typeof d[k] && (typeof v !== 'number' || isFinite(v))) d[k] = v; }
-  ['gen', 'up', 'pu', 'ou', 'chest', 'auto'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
+  ['gen', 'up', 'pu', 'ou', 'chest', 'auto', 'nt', 'rq', 'rs'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
   d.ach = o.ach && typeof o.ach === 'object' ? o.ach : {};
   if (!Array.isArray(o.auto)) d.auto = [1, 1, 1, 1];
+  if (!Array.isArray(o.nt)) d.nt = [1, 1];
   d.lv = Math.max(1, d.lv); d.v = VER;
   return d;
 }
@@ -77,7 +80,7 @@ function load() { try { return norm(JSON.parse(localStorage.getItem(sk()))); } c
 let S = load(), tab = 'shop', boostEnd = 0, combo = 0, lastClick = 0, acA = 0, autoT = 0, lastT = Date.now(), luckyT = Date.now() + 60000, rT = 0, lastH = '', logs = [], ac;
 
 function save() { if (follower()) return true; S.last = Date.now(); try { localStorage.setItem(sk(), JSON.stringify(S)); pushCloud(); return true; } catch (e) { log('⚠ 保存に失敗しました'); return false; } }
-function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + esc(m)); logs = logs.slice(-30); if (m[0] === '⚠' || m[0] === '👤') toast(m); if (tab === 'stats') render(true); }
+function log(m) { logs.push(new Date().toLocaleTimeString('ja-JP', { hour12: false }) + ' ' + esc(m)); logs = logs.slice(-30); if (m.startsWith('⚠') || m.startsWith('👤') || (S.nt[1] && ['🏆', '⬆', '🔬'].some(x => m.startsWith(x)))) toast(m); if (tab === 'stats') render(true); }
 function beep(f) {
   if (!S.sound) return;
   try {
@@ -91,10 +94,10 @@ function beep(f) {
 const ms = n => MILE.filter(x => n >= x).length;
 const need = lv => 40 * 1.3 ** lv;
 const bmul = () => 7 + S.dm * (.5 + .25 * S.pu[7]), bdur = () => 1e4 * S.pu[6];
-const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + (.02 + .005 * S.pu[11]) * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
-const genPs = i => GEN[i][3] * 2 ** ms(S.gen[i]) * gm() * 1.5 ** S.pu[1];
+const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + .1 * S.rs[0]) * 2 ** S.rs[5] * (1 + (.02 + .005 * S.pu[11]) * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
+const genPs = i => GEN[i][3] * 2 ** ms(S.gen[i]) * gm() * 1.5 ** S.pu[1] * 1.5 ** S.rs[3];
 const ps = () => GEN.reduce((a, g, i) => a + genPs(i) * S.gen[i], 0);
-const clickVal = () => (1 + 2 * S.up[0]) * gm() * 1.5 ** S.pu[0] + ps() * .01 * S.up[4];
+const clickVal = () => (1 + 2 * S.up[0]) * gm() * 1.5 ** S.pu[0] * 1.5 ** S.rs[1] + ps() * .01 * S.up[4];
 const gain = () => S.run >= 1e6 ? Math.floor(Math.sqrt(S.run / 1e6)) : 0;
 const bulk = (b, g, n, k) => b * g ** n * (g ** k - 1) / (g - 1);
 const maxK = (b, g, n, cash, cap) => Math.max(0, Math.min(Math.floor(Math.log(cash * (g - 1) / (b * g ** n) + 1) / Math.log(g)), cap));
@@ -148,7 +151,8 @@ function goalText() {
 function prefUI() {
   return `<button class="it ok" data-a="ntn"><span class="ic">🔢</span><span class="tx"><b>数字表記: ${S.notn ? '指数(1.00e6)' : '短縮(1.00M)'}</b></span></button><div class="amt">${THM.map((t, i) => `<button data-a="thm" data-i="${i}" class="${S.theme === i ? 'on' : ''}">${t[2]}</button>`).join('')}</div>`;
 }
-const ALLT = ['shop', 'ups', 'pres', 'ore'];
+const ALLT = ['shop', 'ups', 'pres', 'ore'], SETC = ['データ', '自動購入', '表示・音', '通知'];
+let setTab = 0;
 const autoMs = () => Math.max(100, 1000 * .75 ** (S.pu[5] - 1)), AN = ['施設', '強化', 'ダークマター強化', '鉱石強化'];
 function autoBuy() {
   const a = S.auto;
@@ -164,24 +168,26 @@ function autoUI() {
 
 const RAR = [['木の宝箱', '📦', 60, 13], ['銀の宝箱', '🧰', 25, 10], ['金の宝箱', '🏆', 12, 8], ['虹の宝箱', '🌈', 3, 6]], RC = ['#c9a36b', '#cfe', '#ffd84d', '#ff7cf2'];
 const ORE = [['👝', '星屑の袋', '毎秒産出30分ぶんの星屑', 1], ['⏳', '時の砂', '毎秒産出2時間ぶんの星屑', 3], ['✨', 'ボーナスタイム', '全体ボーナスを60秒(倍率は所持ダークマターで増加)', 2]];
-const OU = [['🍀', '幸運のお守り', '高レア宝箱が出やすくなる', 5, 2, 6], ['🌈', '虹の加速器', '全体 +5%', 10, 2, 10]];
+const OU = [['🍀', '幸運のお守り', '高レア宝箱が出やすくなる', 5, 2, 6], ['🌈', '虹の加速器', '全体 +5%', 10, 2, 10], ['🛸', '回収ドローン', '宝箱を自動で回収(Lvごとに速い)', 8, 2.2, 5]];
 const MS = [['クリック300回', () => S.clicks - S.ms.c, 300, '星屑30分ぶん', () => add(Math.max(ps() * 1800, 500))], ['宝箱を3個開ける', () => S.luckies - S.ms.l, 3, '🌈 虹の鉱石 ×1', () => { S.ore++; S.oreE++; }], ['10分プレイ', () => S.play - S.ms.p, 600, '星屑1時間ぶん', () => add(Math.max(ps() * 3600, 1000))]];
 function msInit() { const t = new Date().toDateString(); if (!S.ms || S.ms.d !== t || !Array.isArray(S.ms.got)) S.ms = { d: t, c: S.clicks, l: S.luckies, p: S.play, got: [0, 0, 0] }; }
 function rollRar() { const w = RAR.map((r, i) => r[2] * (i ? 1 + .25 * S.ou[0] * i : 1)); let x = Math.random() * w.reduce((a, b) => a + b); const k = w.findIndex(v => (x -= v) < 0); return k < 0 ? 0 : k; }
 function spawnLucky() {
-  luckyT = Date.now() + (45 + Math.random() * 60) * 1000 * .92 ** S.pu[8];
+  luckyT = Date.now() + (45 + Math.random() * 60) * 1000 * .92 ** S.pu[8] * .85 ** S.rs[2];
   const r = rollRar(), e = document.createElement('button');
   e.className = 'lucky'; e.textContent = RAR[r][1]; e.setAttribute('aria-label', RAR[r][0]);
   e.style.cssText = `left:${10 + Math.random() * 75}%;top:${12 + Math.random() * 65}%;filter:drop-shadow(0 0 12px ${RC[r]})`;
   e.onclick = () => { e.remove(); lucky(r); };
   document.body.append(e); setTimeout(() => e.remove(), RAR[r][3] * 1000);
+  if (S.nt[0]) { toast('🎁 ' + RAR[r][0] + 'が出現！'); beep(420 + r * 120); }
+  if (S.ou[2]) setTimeout(() => { if (e.isConnected) e.click(); }, Math.max(800, 5500 - 900 * S.ou[2]));
 }
 function lucky(r) {
   S.luckies++; S.chest[r]++;
   const g = Math.max(ps() * 300 * [1, 3, 10, 40][r], 50), out = ['星屑 +' + fmt(g)];
   add(g);
   if (Math.random() < .35 + .15 * r) { boostEnd = Math.max(boostEnd, Date.now()) + (20 + 10 * r) * 1000 + bdur(); out.push('ボーナスタイム ×' + fmt(bmul())); }
-  if (Math.random() < [.02, .08, .25, 1][r] * (1 + .25 * S.pu[9])) { const o = r === 3 ? 2 + Math.floor(Math.random() * 3) : 1 + (r === 2 && Math.random() < .3 ? 1 : 0); S.ore += o; S.oreE += o; out.push('🌈 虹の鉱石 ×' + o); }
+  if (Math.random() < [.02, .08, .25, 1][r] * (1 + .25 * S.pu[9] + .5 * S.rs[4])) { const o = r === 3 ? 2 + Math.floor(Math.random() * 3) : 1 + (r === 2 && Math.random() < .3 ? 1 : 0); S.ore += o; S.oreE += o; out.push('🌈 虹の鉱石 ×' + o); }
   log(`${RAR[r][1]} ${RAR[r][0]}: ${out.join(' ／ ')}`); beep(500 + r * 150);
 }
 function checkAch() { msInit(); ACH.forEach((a, i) => { if (!S.ach[i] && a[2](S)) { S.ach[i] = 1; log('🏆 実績解除: ' + a[1] + '(全体+2%)'); beep(660); } }); }
@@ -214,6 +220,9 @@ const A = {
     });
   },
   reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
+  stab(i) { setTab = i; },
+  rstart(i) { const r = RS[i]; if (S.rq[0] || S.rs[i] || S.cash < r[3]) return; S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
+  ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
   ntn() { S.notn = S.notn ? 0 : 1; },
   thm(i) { S.theme = i; },
@@ -234,6 +243,20 @@ const A = {
 
 const item = (ic, name, lv, desc, cost, ok, act, i) => `<button data-a="${act}" data-i="${i}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
 const T = {
+  rsc() {
+    const q = S.rq, left = q[0] ? Math.max(0, q[1] - Date.now()) / 1000 : 0;
+    return `<div class="box">🔬 研究は同時に1つ。時間がたつと完了します(ゲームを閉じていても進みます)。${q[0] ? `<br><b>研究中: ${RS[q[0] - 1][1]}(${left < 60 ? '1分未満' : 'あと' + Math.ceil(left / 60) + '分'})</b>` : ''}</div>` + RS.map((r, i) => S.rs[i] ? `<div class="it done">✔ ${r[0]} ${r[1]}</div>` : item(r[0], r[1], r[4] >= 60 ? r[4] / 60 + '分' : r[4] + '秒', r[2], fmt(r[3]), !q[0] && S.cash >= r[3], 'rstart', i)).join('');
+  },
+  save() {
+    const it = (a, ic, t, sm, i) => `<button class="it ok" data-a="${a}"${i === undefined ? '' : ` data-i="${i}"`}><span class="ic">${ic}</span><span class="tx"><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}</span></button>`;
+    const head = `<div class="amt">${SETC.map((n, i) => `<button data-a="stab" data-i="${i}" class="${setTab === i ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    return head + [
+      it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('reset', '🗑️', 'データをリセット'),
+      autoUI(),
+      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')),
+      it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1)
+    ][setTab];
+  },
   ore() {
     return `<div class="box">🌈 虹の鉱石 <b>${S.ore}</b>(累計 ${S.oreE})<br><small>宝箱から稀に出ます。高レアほど出やすく、ミッションでも入手できます。</small></div>` + ORE.map((o, i) => item(o[0], o[1], '', o[2], o[3] + ' 🌈', S.ore >= o[3], 'buyO', i)).join('') + OU.map((u, i) => { const lv = S.ou[i], c = Math.ceil(u[3] * u[4] ** lv); return lv >= u[5] ? `<div class="it done">${u[0]} ${u[1]} MAX</div>` : item(u[0], u[1], 'Lv' + lv, u[2], c + ' 🌈', S.ore >= c, 'buyOU', i); }).join('');
   },
@@ -269,7 +292,7 @@ const T = {
   stats() {
     return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('') + `<div class="box"><b>ログ</b><br><small>${logs.length ? logs.slice().reverse().join('<br>') : 'まだありません'}</small></div>`;
   },
-  save() {
+  save_old() {
     return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>2秒ごとに自動保存され、他のタブにも即反映されます</small></span></button>
 <button class="it ok" data-a="exp"><span class="ic">📤</span><span class="tx"><b>エクスポート</b></span></button>
 <button class="it ok" data-a="imp"><span class="ic">📥</span><span class="tx"><b>インポート</b></span></button>
@@ -301,6 +324,7 @@ function tick() {
   if (n - lastClick > 800) combo = 0;
   if (S.pu[5] && n > autoT) { autoT = n + autoMs(); autoBuy(); }
   if (n > luckyT) spawnLucky();
+  if (S.rq[0] && n >= S.rq[1]) { const i = S.rq[0] - 1; S.rs[i] = 1; S.rq = [0, 0]; log('🔬 研究完了: ' + RS[i][1]); beep(760); }
   checkAch(); ui();
 }
 
