@@ -71,3 +71,4 @@ button:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
 .ql{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
 #qe{color:#ff8a8a;min-height:1.2em;margin:0}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 16px;border-radius:12px;background:#15153aee;border:1px solid var(--b);box-shadow:0 4px 20px #0008}
+#goal{font-size:12px;opacity:.85;margin-top:6px;text-align:center;padding:0 8px}
