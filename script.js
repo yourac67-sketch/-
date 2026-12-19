@@ -16,15 +16,17 @@ const GROW = 1.15, MILE = [25, 50, 100, 200, 400];
 // [icon, name, desc, base cost, growth, max]
 const UPS = [['👆', 'クリック強化', 'クリック基礎値 +2', 50, 1.55], ['⚡', 'クリティカル率', '+1%(基本5%・最大50%)', 400, 1.9, 45], ['💥', 'クリティカル倍率', '+0.5倍(基本5倍)', 900, 1.8], ['🌟', '全体倍率', '全体 +10%', 5e3, 2.6], ['🔗', 'シナジー', 'クリックが毎秒産出の1%×Lv加算', 2e4, 2.4]];
 const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設・強化・DM強化・鉱石強化を自動購入。Lvごとに速くなる(1秒→0.1秒間隔)', 20, 1.6, 10], ['🌠', 'ボーナス延長', 'ボーナスタイムが10秒長くなる', 4, 2.2, 10], ['🔮', '共鳴するボーナス', 'ボーナス倍率のDM係数 +0.25', 6, 2.4, 10], ['🎲', '宝箱の導き', '宝箱の出現間隔 -8%', 6, 2.3, 8], ['💎', '鉱石の導き', '虹の鉱石のドロップ率 +25%', 8, 2.4, 8], ['🗡️', 'クリティカル極意', 'クリティカル倍率 +1倍', 3, 2, 20], ['🌑', '暗黒の共鳴', 'DM1つの全体ボーナス +0.5%', 10, 2.6, 10]];
-const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1], ['🤖', '自動化の始まり', s => s.pu[5] >= 1], ['🧰', '宝箱20個', s => s.luckies >= 20], ['📈', '毎秒 1M', s => s.best >= 1e6], ['🔮', '転生10回', s => s.pres >= 10], ['⭐', 'Lv20', s => s.lv >= 20], ['💎', '鉱石10個', s => s.oreE >= 10], ['🔬', '研究者', s => s.rs.some(x => x)]];
+const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1], ['🤖', '自動化の始まり', s => s.pu[5] >= 1], ['🧰', '宝箱20個', s => s.luckies >= 20], ['📈', '毎秒 1M', s => s.best >= 1e6], ['🔮', '転生10回', s => s.pres >= 10], ['⭐', 'Lv20', s => s.lv >= 20], ['💎', '鉱石10個', s => s.oreE >= 10], ['🔬', '研究者', s => s.rs.some(x => x)], ['🌌', '宇宙の完成', s => s.clr[0]]];
 // [icon, name, desc, cost, seconds]
 const RS = [['🔬', '効率化研究', '全体 +10%', 1e4, 60], ['🧪', 'クリック理論', 'クリック ×1.5', 1e5, 180], ['📡', '宝箱レーダー', '宝箱の出現間隔 -15%', 1e6, 300], ['🧬', '生産最適化', '施設の生産 ×1.5', 1e7, 600], ['⛏️', '深宇宙探査', '虹の鉱石のドロップ +50%', 5e7, 900], ['⚛️', '量子錬成', '全体 ×2', 1e9, 1800]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, auto: [1, 1, 1, 1], nt: [1, 1], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
+// クリア条件 [名前, 現在値, 目標]
+const CL = [['累計星屑 1Qa', s => s.total, 1e15], ['転生 2回', s => s.pres, 2], ['研究をすべて完了', s => s.rs.filter(x => x).length, RS.length], ['実績を15個解除', s => Object.keys(s.ach).length, 15]];
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
   for (const k in d) { const v = o[k]; if (typeof v === typeof d[k] && (typeof v !== 'number' || isFinite(v))) d[k] = v; }
-  ['gen', 'up', 'pu', 'ou', 'chest', 'auto', 'nt', 'rq', 'rs'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
+  ['gen', 'up', 'pu', 'ou', 'chest', 'auto', 'nt', 'rq', 'rs', 'clr'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
   d.ach = o.ach && typeof o.ach === 'object' ? o.ach : {};
   if (!Array.isArray(o.auto)) d.auto = [1, 1, 1, 1];
   if (!Array.isArray(o.nt)) d.nt = [1, 1];
@@ -94,7 +96,7 @@ function beep(f) {
 const ms = n => MILE.filter(x => n >= x).length;
 const need = lv => 40 * 1.3 ** lv;
 const bmul = () => 7 + S.dm * (.5 + .25 * S.pu[7]), bdur = () => 1e4 * S.pu[6];
-const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + .1 * S.rs[0]) * 2 ** S.rs[5] * (1 + (.02 + .005 * S.pu[11]) * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
+const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + .1 * S.rs[0]) * 2 ** S.rs[5] * (1 + .25 * S.clr[0]) * (1 + .1 * cosmos()) * (1 + (.02 + .005 * S.pu[11]) * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
 const genPs = i => GEN[i][3] * 2 ** ms(S.gen[i]) * gm() * 1.5 ** S.pu[1] * 1.5 ** S.rs[3];
 const ps = () => GEN.reduce((a, g, i) => a + genPs(i) * S.gen[i], 0);
 const clickVal = () => (1 + 2 * S.up[0]) * gm() * 1.5 ** S.pu[0] * 1.5 ** S.rs[1] + ps() * .01 * S.up[4];
@@ -143,6 +145,15 @@ const TT = ['見習い', '採掘師', '開拓者', '探検家', '航海士', '�
 const THM = [['#7c5cff', '#27d3ff', '星雲'], ['#ff5c8a', '#ffb347', '夕焼け'], ['#2ecc71', '#27d3ff', '深緑'], ['#f1c40f', '#ff7a59', '黄金']];
 let thA = -1;
 function applyTheme() { if (thA === S.theme) return; thA = S.theme; const t = THM[S.theme] || THM[0], r = document.documentElement.style; r.setProperty('--a', t[0]); r.setProperty('--a2', t[1]); }
+let cosA = -1;
+const cosmos = () => S.clr[0] ? Math.max(0, Math.floor(Math.log(S.total / 1e15) / Math.log(1000)) + 1) : 0;
+function checkClear() {
+  if (!S.clr[0] && CL.every(c => c[1](S) >= c[2])) { S.clr = [1, Math.floor(S.play)]; log('🎉 クリア！星屑ラボは宇宙になりました'); beep(880); save(); showClear(); }
+  const k = cosmos(); if (cosA >= 0 && k > cosA) log('🌌 宇宙レベル ' + k + ' に到達！(全体+10%)'); cosA = k;
+}
+function showClear() {
+  modal(`<h3>🎉 クリアおめでとう！</h3><p>星屑ラボは、ひとつの宇宙になりました。</p><p>クリアまでのプレイ時間: <b>${tm(S.clr[1])}</b><br>累計星屑: <b>${fmt(S.total)}</b>　転生: <b>${S.pres}回</b><br>研究: <b>${S.rs.filter(x => x).length}/${RS.length}</b></p><p>🎁 クリア報酬: 全体 +25%(永続)<br>🌌 これからは「宇宙レベル」を上げる遊びが続きます。累計が 1Qa の1000倍になるたびに、全体 +10% です。</p><p>このあとも、そのまま遊びつづけられます。</p>`);
+}
 function goalText() { return goalBase() + rsText(); }
 function rsText() { const q = S.rq; if (!q[0]) return ''; const l = Math.max(0, (q[1] - Date.now()) / 1000); return ' ／ 🔬 ' + RS[q[0] - 1][1] + ' 残り' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; }
 function goalBase() {
@@ -224,6 +235,7 @@ const A = {
   reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
   stab(i) { setTab = i; },
   rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
+  replay() { showClear(); },
   rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
   ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
@@ -246,6 +258,10 @@ const A = {
 
 const item = (ic, name, lv, desc, cost, ok, act, i) => `<button data-a="${act}" data-i="${i}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
 const T = {
+  goal() {
+    if (S.clr[0]) return `<div class="box">🎉 <b>クリア済み</b>(クリアまで ${tm(S.clr[1])})<br>クリア報酬: 全体 +25%<br>🌌 宇宙レベル <b>${cosmos()}</b>(全体 +${cosmos() * 10}%)<br><small>次の宇宙レベル: 累計 ${fmt(1e15 * 1000 ** cosmos())}</small><button data-a="replay" class="big ok">エンディングをもう一度見る</button></div><div class="box"><small>クリア後も、これまで通り遊べます。</small></div>`;
+    return `<div class="box">🌌 <b>目標: 星屑ラボを宇宙にする</b><br><small>すべての条件を満たすとクリアです。クリア後も遊びつづけられます。</small></div>` + CL.map(c => { const v = Math.min(c[1](S), c[2]); return `<div class="box">${c[0]}<b style="float:right">${v >= c[2] ? '✔' : fmt(v) + ' / ' + fmt(c[2])}</b><div class="bar"><i style="width:${v / c[2] * 100}%"></i></div></div>`; }).join('');
+  },
   rsc() {
     const q = S.rq, act = q[0] > 0;
     const prog = act ? `<br><b>研究中: ${RS[q[0] - 1][1]}</b> <span id="rst"></span><div class="bar"><i id="rspi"></i></div>` + (S.ore > 0 ? '<button class="big ok" data-a="rskip">🌈 鉱石1個で今すぐ完了</button>' : '') : '';
@@ -294,7 +310,7 @@ const T = {
     return `<div class="ag">${ACH.map((a, i) => S.ach[i] ? `<div class="got"><span>${a[0]}</span>${a[1]}</div>` : `<div><span>${a[3] ? '❔' : '🔒'}</span>${a[3] ? '???' : a[1]}</div>`).join('')}</div>`;
   },
   stats() {
-    return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('') + `<div class="box"><b>ログ</b><br><small>${logs.length ? logs.slice().reverse().join('<br>') : 'まだありません'}</small></div>`;
+    return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['クリア', S.clr[0] ? 'クリア済み(' + tm(S.clr[1]) + ')' : '未クリア'], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('') + `<div class="box"><b>ログ</b><br><small>${logs.length ? logs.slice().reverse().join('<br>') : 'まだありません'}</small></div>`;
   },
   save_old() {
     return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>2秒ごとに自動保存され、他のタブにも即反映されます</small></span></button>
@@ -312,7 +328,7 @@ function render(force) {
   if (force || h !== lastH) { $('#panel').innerHTML = h; lastH = h; }
 }
 function ui() {
-  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv + ' ' + TT[Math.min(TT.length - 1, (S.lv - 1) / 5 | 0)]; $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#goal').textContent = goalText();
+  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv + ' ' + TT[Math.min(TT.length - 1, (S.lv - 1) / 5 | 0)] + (S.clr[0] ? ' 👑' : ''); $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#goal').textContent = goalText();
   const rt = $('#rst'); if (rt && S.rq[0]) { const l = Math.max(0, (S.rq[1] - Date.now()) / 1000); rt.textContent = '残り ' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; $('#rspi').style.width = Math.min(100, (1 - l / RS[S.rq[0] - 1][4]) * 100) + '%'; } applyTheme(); $('#who').textContent = '👤 ' + (cur || 'ゲスト');
   $('#xp').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×' + fmt(bmul()) + '(残り' + Math.ceil((boostEnd - Date.now()) / 1000) + '秒)' : '';
@@ -330,7 +346,7 @@ function tick() {
   if (S.pu[5] && n > autoT) { autoT = n + autoMs(); autoBuy(); }
   if (n > luckyT) spawnLucky();
   if (S.rq[0] && n >= S.rq[1]) { const i = S.rq[0] - 1; S.rs[i] = 1; S.rq = [0, 0]; log('🔬 研究完了: ' + RS[i][1]); beep(760); }
-  checkAch(); ui();
+  checkAch(); checkClear(); ui();
 }
 
 let hold = null;
