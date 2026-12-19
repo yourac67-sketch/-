@@ -143,7 +143,9 @@ const TT = ['見習い', '採掘師', '開拓者', '探検家', '航海士', '�
 const THM = [['#7c5cff', '#27d3ff', '星雲'], ['#ff5c8a', '#ffb347', '夕焼け'], ['#2ecc71', '#27d3ff', '深緑'], ['#f1c40f', '#ff7a59', '黄金']];
 let thA = -1;
 function applyTheme() { if (thA === S.theme) return; thA = S.theme; const t = THM[S.theme] || THM[0], r = document.documentElement.style; r.setProperty('--a', t[0]); r.setProperty('--a2', t[1]); }
-function goalText() {
+function goalText() { return goalBase() + rsText(); }
+function rsText() { const q = S.rq; if (!q[0]) return ''; const l = Math.max(0, (q[1] - Date.now()) / 1000); return ' ／ 🔬 ' + RS[q[0] - 1][1] + ' 残り' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; }
+function goalBase() {
   let best = null; GEN.forEach((g, i) => { const c = g[2] * GROW ** S.gen[i]; if (c > S.cash && (!best || c < best[0])) best = [c, g[1]]; });
   if (!best) return '🎉 すべての施設を購入できます';
   const p = ps(); return `💡 次の目標: ${best[1]}(あと ${p > 0 ? tm((best[0] - S.cash) / p) : '—'})`;
@@ -221,7 +223,8 @@ const A = {
   },
   reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
   stab(i) { setTab = i; },
-  rstart(i) { const r = RS[i]; if (S.rq[0] || S.rs[i] || S.cash < r[3]) return; S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
+  rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
+  rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
   ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
   ntn() { S.notn = S.notn ? 0 : 1; },
@@ -244,8 +247,9 @@ const A = {
 const item = (ic, name, lv, desc, cost, ok, act, i) => `<button data-a="${act}" data-i="${i}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
 const T = {
   rsc() {
-    const q = S.rq, left = q[0] ? Math.max(0, q[1] - Date.now()) / 1000 : 0;
-    return `<div class="box">🔬 研究は同時に1つ。時間がたつと完了します(ゲームを閉じていても進みます)。${q[0] ? `<br><b>研究中: ${RS[q[0] - 1][1]}(${left < 60 ? '1分未満' : 'あと' + Math.ceil(left / 60) + '分'})</b>` : ''}</div>` + RS.map((r, i) => S.rs[i] ? `<div class="it done">✔ ${r[0]} ${r[1]}</div>` : item(r[0], r[1], r[4] >= 60 ? r[4] / 60 + '分' : r[4] + '秒', r[2], fmt(r[3]), !q[0] && S.cash >= r[3], 'rstart', i)).join('');
+    const q = S.rq, act = q[0] > 0;
+    const prog = act ? `<br><b>研究中: ${RS[q[0] - 1][1]}</b> <span id="rst"></span><div class="bar"><i id="rspi"></i></div>` + (S.ore > 0 ? '<button class="big ok" data-a="rskip">🌈 鉱石1個で今すぐ完了</button>' : '') : '';
+    return `<div class="box">🔬 星屑を払って研究を始めると、時間がたつと完了して永続ボーナスがつきます(閉じていても進みます)。同時に研究できるのは1つです。${prog}</div>` + RS.map((r, i) => S.rs[i] ? `<div class="it done">✔ ${r[0]} ${r[1]}</div>` : item(r[0], r[1], r[4] >= 60 ? r[4] / 60 + '分' : r[4] + '秒', r[2] + (act ? ' ／ 研究中は始められません' : S.cash < r[3] ? ' ／ 星屑が足りません' : ''), fmt(r[3]), !act && S.cash >= r[3], 'rstart', i)).join('');
   },
   save() {
     const it = (a, ic, t, sm, i) => `<button class="it ok" data-a="${a}"${i === undefined ? '' : ` data-i="${i}"`}><span class="ic">${ic}</span><span class="tx"><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}</span></button>`;
@@ -308,7 +312,8 @@ function render(force) {
   if (force || h !== lastH) { $('#panel').innerHTML = h; lastH = h; }
 }
 function ui() {
-  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv + ' ' + TT[Math.min(TT.length - 1, (S.lv - 1) / 5 | 0)]; $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#goal').textContent = goalText(); applyTheme(); $('#who').textContent = '👤 ' + (cur || 'ゲスト');
+  $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv + ' ' + TT[Math.min(TT.length - 1, (S.lv - 1) / 5 | 0)]; $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#goal').textContent = goalText();
+  const rt = $('#rst'); if (rt && S.rq[0]) { const l = Math.max(0, (S.rq[1] - Date.now()) / 1000); rt.textContent = '残り ' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; $('#rspi').style.width = Math.min(100, (1 - l / RS[S.rq[0] - 1][4]) * 100) + '%'; } applyTheme(); $('#who').textContent = '👤 ' + (cur || 'ゲスト');
   $('#xp').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×' + fmt(bmul()) + '(残り' + Math.ceil((boostEnd - Date.now()) / 1000) + '秒)' : '';
   document.title = fmt(S.cash) + ' - 星屑ラボ';
