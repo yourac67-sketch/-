@@ -21,7 +21,7 @@ const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,0
 const RS = [['🔬', '効率化研究', '全体 +10%', 1e4, 60], ['🧪', 'クリック理論', 'クリック ×1.5', 1e5, 180], ['📡', '宝箱レーダー', '宝箱の出現間隔 -15%', 1e6, 300], ['🧬', '生産最適化', '施設の生産 ×1.5', 1e7, 600], ['⛏️', '深宇宙探査', '虹の鉱石のドロップ +50%', 5e7, 900], ['⚛️', '量子錬成', '全体 ×2', 1e9, 1800]];
 // クリア条件 [名前, 現在値, 目標]
 const CL = [['累計星屑 1Qa', s => s.total, 1e15], ['転生 2回', s => s.pres, 2], ['研究をすべて完了', s => s.rs.filter(x => x).length, RS.length], ['実績を15個解除', s => Object.keys(s.ach).length, 15]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
@@ -107,7 +107,7 @@ const maxK = (b, g, n, cash, cap) => Math.max(0, Math.min(Math.floor(Math.log(ca
 function add(x) {
   if (!(x > 0) || !isFinite(x)) return;
   S.cash += x; S.run += x; S.total += x; S.xp += Math.log10(x + 1) * .5;
-  while (S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; log('⬆ レベル ' + S.lv + ' に上がった！(全体+2%)'); }
+  while (S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; log('⬆ レベル ' + S.lv + ' に上がった！(全体+2%)'); sfx('level'); }
 }
 function click(x, y, auto) {
   const n = Date.now();
@@ -148,7 +148,7 @@ function applyTheme() { if (thA === S.theme) return; thA = S.theme; const t = TH
 let cosA = -1;
 const cosmos = () => S.clr[0] ? Math.max(0, Math.floor(Math.log(S.total / 1e15) / Math.log(1000)) + 1) : 0;
 function checkClear() {
-  if (!S.clr[0] && CL.every(c => c[1](S) >= c[2])) { S.clr = [1, Math.floor(S.play)]; log('🎉 クリア！星屑ラボは宇宙になりました'); beep(880); save(); showClear(); }
+  if (!S.clr[0] && CL.every(c => c[1](S) >= c[2])) { S.clr = [1, Math.floor(S.play)]; log('🎉 クリア！星屑ラボは宇宙になりました'); save(); playEnding(showClear); }
   const k = cosmos(); if (cosA >= 0 && k > cosA) log('🌌 宇宙レベル ' + k + ' に到達！(全体+10%)'); cosA = k;
 }
 function showClear() {
@@ -188,7 +188,7 @@ function rollRar() { const w = RAR.map((r, i) => r[2] * (i ? 1 + .25 * S.ou[0] *
 function spawnLucky() {
   luckyT = Date.now() + (45 + Math.random() * 60) * 1000 * .92 ** S.pu[8] * .85 ** S.rs[2];
   const r = rollRar(), e = document.createElement('button');
-  e.className = 'lucky'; e.textContent = RAR[r][1]; e.setAttribute('aria-label', RAR[r][0]);
+  e.className = 'lucky'; e.innerHTML = chestSVG(r); e.setAttribute('aria-label', RAR[r][0]);
   e.style.cssText = `left:${10 + Math.random() * 75}%;top:${12 + Math.random() * 65}%;filter:drop-shadow(0 0 12px ${RC[r]})`;
   e.onclick = () => { e.remove(); lucky(r); };
   document.body.append(e); setTimeout(() => e.remove(), RAR[r][3] * 1000);
@@ -202,7 +202,7 @@ function lucky(r) {
   add(g);
   if (Math.random() < .35 + .15 * r) { boostEnd = Math.max(boostEnd, Date.now()) + (20 + 10 * r) * 1000 + bdur(); out.push('ボーナスタイム ×' + fmt(bmul())); }
   if (Math.random() < [.02, .08, .25, 1][r] * (1 + .25 * S.pu[9] + .5 * S.rs[4])) { const o = r === 3 ? 2 + Math.floor(Math.random() * 3) : 1 + (r === 2 && Math.random() < .3 ? 1 : 0); S.ore += o; S.oreE += o; out.push('🌈 虹の鉱石 ×' + o); }
-  log(`${RAR[r][1]} ${RAR[r][0]}: ${out.join(' ／ ')}`); beep(500 + r * 150);
+  log(`${RAR[r][1]} ${RAR[r][0]}: ${out.join(' ／ ')}`); sfx('chest', r);
 }
 function checkAch() { msInit(); ACH.forEach((a, i) => { if (!S.ach[i] && a[2](S)) { S.ach[i] = 1; log('🏆 実績解除: ' + a[1] + '(全体+2%)'); beep(660); } }); }
 
@@ -236,10 +236,11 @@ const A = {
   reset() { modal('<h3>データをリセット</h3><p>すべての進行状況が消えます。元に戻せません。</p>', () => { localStorage.removeItem(sk()); S = def(); save(); log('データをリセットしました'); }); },
   stab(i) { setTab = i; },
   rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
-  replay() { showClear(); },
+  replay() { playEnding(showClear); },
   rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
   ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
+  bgm() { S.bgm = S.bgm ? 0 : 1; },
   ntn() { S.notn = S.notn ? 0 : 1; },
   thm(i) { S.theme = i; },
   all() {
@@ -274,7 +275,7 @@ const T = {
     return head + [
       it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('reset', '🗑️', 'データをリセット'),
       autoUI(),
-      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')),
+      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)'),
       it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1)
     ][setTab];
   },
@@ -359,7 +360,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) && $('#modal').hidden) { e.preventDefault(); const r = $('#orb').getBoundingClientRect(); click(r.left + r.width / 2, r.top + r.height / 3); ui(); }
 });
 $('#orb').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = e.target.getBoundingClientRect(); click(r.left + r.width / 2, r.top + r.height / 3); ui(); } });
-$('#panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { A[b.dataset.a](+b.dataset.i); render(true); ui(); } });
+$('#panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const c0 = S.cash, d0 = S.dm, o0 = S.ore; A[b.dataset.a](+b.dataset.i); if (S.cash < c0 || S.dm < d0 || S.ore < o0) sfx('buy'); render(true); ui(); } });
 $('#menu').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
   tab = b.dataset.t; document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('on', x === b)); render(true);
