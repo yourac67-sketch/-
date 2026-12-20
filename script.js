@@ -21,7 +21,7 @@ const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,0
 const RS = [['🔬', '効率化研究', '全体 +10%', 1e4, 60], ['🧪', 'クリック理論', 'クリック ×1.5', 1e5, 180], ['📡', '宝箱レーダー', '宝箱の出現間隔 -15%', 1e6, 300], ['🧬', '生産最適化', '施設の生産 ×1.5', 1e7, 600], ['⛏️', '深宇宙探査', '虹の鉱石のドロップ +50%', 5e7, 900], ['⚛️', '量子錬成', '全体 ×2', 1e9, 1800]];
 // クリア条件 [名前, 現在値, 目標]
 const CL = [['累計星屑 1Qa', s => s.total, 1e15], ['転生 2回', s => s.pres, 2], ['研究をすべて完了', s => s.rs.filter(x => x).length, RS.length], ['実績を15個解除', s => Object.keys(s.ach).length, 15]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, vib: 1, wake: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
@@ -118,6 +118,7 @@ function click(x, y, auto) {
   add(v); S.clicks++;
   if (auto) return;
   beep(crit ? 880 : 300 + Math.min(combo, 50) * 6);
+  if (S.vib && navigator.vibrate) navigator.vibrate(crit ? [10, 25, 10] : 6);
   const f = $('#floats');
   if (f.children.length > 40) f.firstChild.remove();
   const e = document.createElement('div');
@@ -240,6 +241,8 @@ const A = {
   rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
   ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
+  vib() { S.vib = S.vib ? 0 : 1; },
+  wake() { S.wake = S.wake ? 0 : 1; },
   bgm() { S.bgm = S.bgm ? 0 : 1; },
   ntn() { S.notn = S.notn ? 0 : 1; },
   thm(i) { S.theme = i; },
@@ -275,7 +278,7 @@ const T = {
     return head + [
       it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('reset', '🗑️', 'データをリセット'),
       autoUI(),
-      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)'),
+      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)'),
       it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1)
     ][setTab];
   },
@@ -327,7 +330,7 @@ function render(force) {
   if (!force && n - rT < 400) return;
   rT = n;
   const h = (ALLT.includes(tab) ? '<button class="it ok" data-a="all"><span class="ic">⏩</span><span class="tx"><b>買えるものを全て購入</b></span></button>' : '') + T[tab]();
-  if (force || h !== lastH) { $('#panel').innerHTML = h; lastH = h; }
+  if (force || h !== lastH) { const P = $('#panel'), st = P.scrollTop; P.innerHTML = h; P.scrollTop = st; lastH = h; }
 }
 function ui() {
   $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv + ' ' + TT[Math.min(TT.length - 1, (S.lv - 1) / 5 | 0)] + (S.clr[0] ? ' 👑' : ''); $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#goal').textContent = goalText();
@@ -363,7 +366,8 @@ $('#orb').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 
 $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const c0 = S.cash, d0 = S.dm, o0 = S.ore; A[b.dataset.a](+b.dataset.i); if (S.cash < c0 || S.dm < d0 || S.ore < o0) sfx('buy'); render(true); ui(); } });
 $('#menu').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
-  tab = b.dataset.t; document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('on', x === b)); render(true);
+  tab = b.dataset.t; document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('on', x === b)); render(true); $('#panel').scrollTop = 0;
+  const mn = $('#menu'); mn.scrollLeft = b.offsetLeft - mn.clientWidth / 2 + b.clientWidth / 2;
 });
 
 function toast(m) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = m; document.body.append(e); setTimeout(() => e.remove(), 2600); }
@@ -440,6 +444,15 @@ log('✦ 星屑を集めて、宇宙を育てよう');
 welcome(); render(true); ui(); save();
 setInterval(tick, 100);
 initCloud();
+let wl = null;
+async function wake() {
+  try {
+    if (S.wake && navigator.wakeLock && !wl && !document.hidden) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
+    else if (!S.wake && wl) { await wl.release(); wl = null; }
+  } catch (e) { wl = null; }
+}
+setInterval(wake, 2000);
+document.addEventListener('contextmenu', e => { if (e.target.closest('#orb,.lucky')) e.preventDefault(); });
 setInterval(save, 2000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('beforeunload', save);

@@ -1,0 +1,22 @@
+{
+ "name": "星屑ラボ",
+ "short_name": "星屑ラボ",
+ "start_url": "./index.html",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#05050f",
+ "theme_color": "#0b0b22",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}

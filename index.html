@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星屑ラボ">
+<link rel="manifest" href="manifest.webmanifest">
 <title>星屑ラボ</title>
 <meta name="theme-color" content="#0b0b22">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -19,16 +24,16 @@
 <div id="main">
   <nav id="menu">
     <button id="who">👤 ゲスト</button>
-    <button data-t="shop" class="on">施設</button>
-    <button data-t="ups">強化</button>
-    <button data-t="rsc">研究</button>
-    <button data-t="pres">転生</button>
-    <button data-t="ore">鉱石</button>
-    <button data-t="mis">ミッション</button>
-    <button data-t="goal">目標</button>
-    <button data-t="ach">実績</button>
-    <button data-t="stats">統計</button>
-    <button data-t="save">設定</button>
+    <button data-t="shop" class="on"><span class="ni">🏭</span>施設</button>
+    <button data-t="ups"><span class="ni">⬆️</span>強化</button>
+    <button data-t="rsc"><span class="ni">🔬</span>研究</button>
+    <button data-t="pres"><span class="ni">♻️</span>転生</button>
+    <button data-t="ore"><span class="ni">🌈</span>鉱石</button>
+    <button data-t="mis"><span class="ni">📜</span>ミッション</button>
+    <button data-t="goal"><span class="ni">🌌</span>目標</button>
+    <button data-t="ach"><span class="ni">🏆</span>実績</button>
+    <button data-t="stats"><span class="ni">📊</span>統計</button>
+    <button data-t="save"><span class="ni">⚙️</span>設定</button>
   </nav>
   <section id="center">
     <button id="orb" aria-label="星屑を集める">✦</button>
