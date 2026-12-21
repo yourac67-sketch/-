@@ -111,3 +111,23 @@ body{-webkit-touch-callout:none;touch-action:manipulation}
   .amt button{min-height:44px}
   #top>div,#menu,#panel{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 }
+
+/* ---- PC ---- */
+*{scrollbar-width:thin;scrollbar-color:#7c5cff66 transparent}
+#kb{display:none;font-size:11px;opacity:.55;margin-top:10px;text-align:center}
+#orb{cursor:pointer;transition:filter .2s}
+@media(hover:hover) and (pointer:fine){
+  #kb{display:block}
+  #orb:hover{filter:brightness(1.12)}
+  .it.ok:hover{box-shadow:0 0 14px rgba(124,92,255,.4)}
+}
+@media(min-width:1400px){
+  #main{grid-template-columns:130px 1fr 460px}
+  #orb{width:min(30vw,400px)}
+  #top b{font-size:24px}
+}
+@media(min-width:1900px){
+  body{font-size:16px}
+  #main{grid-template-columns:150px 1fr 540px}
+  #orb{width:min(26vw,480px)}
+}

@@ -146,6 +146,24 @@ const TT = ['見習い', '採掘師', '開拓者', '探検家', '航海士', '�
 const THM = [['#7c5cff', '#27d3ff', '星雲'], ['#ff5c8a', '#ffb347', '夕焼け'], ['#2ecc71', '#27d3ff', '深緑'], ['#f1c40f', '#ff7a59', '黄金']];
 let thA = -1;
 function applyTheme() { if (thA === S.theme) return; thA = S.theme; const t = THM[S.theme] || THM[0], r = document.documentElement.style; r.setProperty('--a', t[0]); r.setProperty('--a2', t[1]); }
+const TABS = ['shop', 'ups', 'rsc', 'pres', 'ore', 'mis', 'goal', 'ach', 'stats', 'save'];
+function gTip(i) { const g = GEN[i], one = genPs(i), tot = one * S.gen[i], P = ps(); return g[1] + '\n1基: 毎秒 ' + fmt(one) + '\n合計: 毎秒 ' + fmt(tot) + '(全体の ' + (P > 0 ? (tot / P * 100).toFixed(1) : '0') + '%)'; }
+function toggleFs() { try { Promise.resolve(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('全画面にできませんでした')); } catch (e) { toast('全画面にできませんでした'); } }
+function help() { modal('<h3>⌨ ショートカット</h3><p>Space: クリック(押しっぱなしで連打)<br>1〜9, 0: タブ切り替え(施設・強化・研究・転生・鉱石・ミッション・目標・実績・統計・設定)<br>B: 開いているタブで「買えるものを全て購入」<br>Z / X / C / V: 購入数 ×1 / ×10 / ×100 / MAX<br>M: 効果音ON/OFF　F: 全画面　?: この一覧<br>Esc: 閉じる・ムービーをスキップ</p>'); }
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tg = e.target.tagName, M = $('#modal');
+  if (e.key === 'Escape') { const sk = document.getElementById('eskip'); if (sk) sk.click(); else M.hidden = true; return; }
+  if (tg === 'INPUT' || tg === 'TEXTAREA' || !M.hidden || document.getElementById('ending')) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : '', ti = '1234567890'.indexOf(k);
+  if (!k) return;
+  if (ti >= 0) { const b = document.querySelector(`#menu [data-t="${TABS[ti]}"]`); if (b) b.click(); }
+  else if (k === 'b') { if (ALLT.includes(tab)) { A.all(); render(true); ui(); } }
+  else if ('zxcv'.includes(k)) { S.amt = [1, 10, 100, 0]['zxcv'.indexOf(k)]; toast('購入数 ' + (S.amt ? '×' + S.amt : 'MAX')); render(true); }
+  else if (k === 'm') { S.sound = !S.sound; toast(S.sound ? '🔊 効果音 ON' : '🔇 効果音 OFF'); render(true); }
+  else if (k === 'f') toggleFs();
+  else if (k === '?' || k === 'h') help();
+});
 let cosA = -1;
 const cosmos = () => S.clr[0] ? Math.max(0, Math.floor(Math.log(S.total / 1e15) / Math.log(1000)) + 1) : 0;
 function checkClear() {
@@ -239,6 +257,8 @@ const A = {
   rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
   replay() { playEnding(showClear); },
   opn() { playOpening(); },
+  fs() { toggleFs(); },
+  help() { help(); },
   rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
   ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
@@ -262,7 +282,7 @@ const A = {
   claim(i) { msInit(); const m = MS[i]; if (!S.ms.got[i] && m[1]() >= m[2]) { S.ms.got[i] = 1; m[4](); log('📜 ミッション達成: ' + m[0] + ' → ' + m[3]); beep(700); } }
 };
 
-const item = (ic, name, lv, desc, cost, ok, act, i) => `<button data-a="${act}" data-i="${i}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
+const item = (ic, name, lv, desc, cost, ok, act, i, tip) => `<button data-a="${act}" data-i="${i}" title="${esc(tip || '')}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
 const T = {
   goal() {
     if (S.clr[0]) return `<div class="box">🎉 <b>クリア済み</b>(クリアまで ${tm(S.clr[1])})<br>クリア報酬: 全体 +25%<br>🌌 宇宙レベル <b>${cosmos()}</b>(全体 +${cosmos() * 10}%)<br><small>次の宇宙レベル: 累計 ${fmt(1e15 * 1000 ** cosmos())}</small><button data-a="replay" class="big ok">エンディングをもう一度見る</button></div><div class="box"><small>クリア後も、これまで通り遊べます。</small></div>`;
@@ -279,7 +299,7 @@ const T = {
     return head + [
       it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('opn', '🎬', 'オープニングを見る', 'はじめのムービーをもう一度見ます') + (S.clr[0] ? it('replay', '🎞️', 'エンディングを見る') : '') + it('reset', '🗑️', 'データをリセット'),
       autoUI(),
-      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)'),
+      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)') + it('fs', '🖥️', '全画面表示(F)') + it('help', '⌨️', 'ショートカット一覧(?)'),
       it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1)
     ][setTab];
   },
@@ -296,7 +316,7 @@ const T = {
       const n = S.gen[i];
       if (i > 0 && n === 0 && S.total < g[2] * .3) return '<div class="it lock">🔒 ???</div>';
       const kk = k || Math.max(1, maxK(g[2], GROW, n, S.cash, 9999)), c = bulk(g[2], GROW, n, kk);
-      return item(g[0], g[1], n, `毎秒 ${fmt(genPs(i))} ／ 次の倍増 ${ms(n) < 5 ? MILE[ms(n)] : 'MAX'}基`, '×' + kk + '<br>' + fmt(c), c <= S.cash, 'buyG', i);
+      return item(g[0], g[1], n, `毎秒 ${fmt(genPs(i))} ／ 次の倍増 ${ms(n) < 5 ? MILE[ms(n)] : 'MAX'}基`, '×' + kk + '<br>' + fmt(c), c <= S.cash, 'buyG', i, gTip(i));
     }).join('');
   },
   ups() {
