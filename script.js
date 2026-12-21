@@ -21,7 +21,7 @@ const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,0
 const RS = [['🔬', '効率化研究', '全体 +10%', 1e4, 60], ['🧪', 'クリック理論', 'クリック ×1.5', 1e5, 180], ['📡', '宝箱レーダー', '宝箱の出現間隔 -15%', 1e6, 300], ['🧬', '生産最適化', '施設の生産 ×1.5', 1e7, 600], ['⛏️', '深宇宙探査', '虹の鉱石のドロップ +50%', 5e7, 900], ['⚛️', '量子錬成', '全体 ×2', 1e9, 1800]];
 // クリア条件 [名前, 現在値, 目標]
 const CL = [['累計星屑 1Qa', s => s.total, 1e15], ['転生 2回', s => s.pres, 2], ['研究をすべて完了', s => s.rs.filter(x => x).length, RS.length], ['実績を15個解除', s => Object.keys(s.ach).length, 15]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, vib: 1, wake: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, vib: 1, wake: 0, op: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
@@ -238,6 +238,7 @@ const A = {
   stab(i) { setTab = i; },
   rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
   replay() { playEnding(showClear); },
+  opn() { playOpening(); },
   rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
   ntg(i) { S.nt[i] = S.nt[i] ? 0 : 1; },
   atg(i) { S.auto[i] = S.auto[i] ? 0 : 1; },
@@ -276,7 +277,7 @@ const T = {
     const it = (a, ic, t, sm, i) => `<button class="it ok" data-a="${a}"${i === undefined ? '' : ` data-i="${i}"`}><span class="ic">${ic}</span><span class="tx"><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}</span></button>`;
     const head = `<div class="amt">${SETC.map((n, i) => `<button data-a="stab" data-i="${i}" class="${setTab === i ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     return head + [
-      it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('reset', '🗑️', 'データをリセット'),
+      it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('opn', '🎬', 'オープニングを見る', 'はじめのムービーをもう一度見ます') + (S.clr[0] ? it('replay', '🎞️', 'エンディングを見る') : '') + it('reset', '🗑️', 'データをリセット'),
       autoUI(),
       prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)'),
       it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1)
@@ -442,6 +443,7 @@ function welcome() {
 
 log('✦ 星屑を集めて、宇宙を育てよう');
 welcome(); render(true); ui(); save();
+if (!S.op) { S.op = 1; if (S.clicks < 5 && S.play < 60) setTimeout(() => playOpening(), 300); }
 setInterval(tick, 100);
 initCloud();
 let wl = null;
