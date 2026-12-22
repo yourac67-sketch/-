@@ -117,7 +117,7 @@ function click(x, y, auto) {
   if (crit) { v *= 5 + .5 * S.up[2] + S.pu[10]; S.crits++; }
   add(v); S.clicks++;
   if (auto) return;
-  beep(crit ? 880 : 300 + Math.min(combo, 50) * 6);
+  sfx('click', crit ? 1.5 : 1 + Math.min(combo, 50) * .006);
   if (S.vib && navigator.vibrate) navigator.vibrate(crit ? [10, 25, 10] : 6);
   const f = $('#floats');
   if (f.children.length > 40) f.firstChild.remove();
@@ -243,6 +243,7 @@ function checkClear() {
   const k = cosmos(); if (cosA >= 0 && k > cosA) log('🌌 宇宙レベル ' + k + ' に到達！(全体+10%)'); cosA = k;
 }
 function showClear() {
+  sfx('clear');
   modal(`<h3>🎉 クリアおめでとう！</h3><p>星屑ラボは、ひとつの宇宙になりました。</p><p>クリアまでのプレイ時間: <b>${tm(S.clr[1])}</b><br>累計星屑: <b>${fmt(S.total)}</b>　転生: <b>${S.pres}回</b><br>研究: <b>${S.rs.filter(x => x).length}/${RS.length}</b></p><p>🎁 クリア報酬: 全体 +25%(永続)<br>🌌 これからは「宇宙レベル」を上げる遊びが続きます。累計が 1Qa の1000倍になるたびに、全体 +10% です。</p><p>このあとも、そのまま遊びつづけられます。</p>`);
 }
 function goalText() { if (S.clicks < 3 && S.pres === 0 && S.gen.every(n => !n)) return '👆 ✦をタップして星屑を集めよう！'; return goalBase() + rsText(); }
@@ -331,7 +332,7 @@ const A = {
   opn() { playOpening(); },
   how() { modal('<h3>📖 遊び方</h3><p>✦をタップ(押しっぱなしでも)して星屑を集め、施設を買うと、自動で星屑が増えていきます。強化・研究・自動購入で成長を加速させましょう。</p><p><b>転生</b>で施設をリセットして「ダークマター」を獲得すると、永続的に強くなります。未使用のダークマターは、ボーナスタイムの倍率になります。</p><p>ときどき出る<b>宝箱</b>をタップすると、星屑やボーナスタイム、まれに虹の鉱石が手に入ります。ミニゲームやミッションも報酬が出ます。</p><p>目標は「星屑ラボを宇宙にする」こと。クリア後も遊びつづけられます。</p>'); },
   news() { modal('<h3>📝 更新履歴</h3><p><b>v' + VERSION + '</b>(公開版)<br>・クリッカー、施設、強化、転生<br>・宝箱とレア度、虹の鉱石ショップ<br>・研究、ミッション、ミニゲーム<br>・クリア目標、オープニングとエンディング<br>・自動購入、BGMと効果音、テーマ変更<br>・スマホ・PC対応、アカウントとセーブの移行</p>'); },
-  cred() { modal('<h3>ℹ️ 星屑ラボ v' + VERSION + '</h3><p>Created with Claude<br>映像・音楽・イラストは、すべてコードで生成しています。</p><p><b>データの扱い</b><br>セーブはこのブラウザの中に保存されます。ブラウザのデータを消すと失われるので、大切なデータは「設定 → データ → エクスポート」でバックアップしてください。</p>'); },
+  cred() { modal('<h3>ℹ️ 星屑ラボ v' + VERSION + '</h3><p>Created with Claude<br>映像・イラストはコードで生成しています。</p><p><b>データの扱い</b><br>セーブはこのブラウザの中に保存されます。ブラウザのデータを消すと失われるので、大切なデータは「設定 → データ → エクスポート」でバックアップしてください。</p>'); },
   mg(i) { startMG(i); },
   fs() { toggleFs(); },
   help() { help(); },
@@ -378,7 +379,7 @@ const T = {
     return head + [
       it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('opn', '🎬', 'オープニングを見る', 'はじめのムービーをもう一度見ます') + (S.clr[0] ? it('replay', '🎞️', 'エンディングを見る') : '') + it('reset', '🗑️', 'データをリセット'),
       autoUI(),
-      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)') + it('fs', '🖥️', '全画面表示(F)') + it('help', '⌨️', 'ショートカット一覧(?)'),
+      prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), 'ゲーム中の曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)') + it('fs', '🖥️', '全画面表示(F)') + it('help', '⌨️', 'ショートカット一覧(?)'),
       it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1),
     it('how', '📖', '遊び方') + it('news', '📝', '更新履歴') + it('cred', 'ℹ️', 'バージョン ' + VERSION, 'クレジット・データの扱い')
     ][setTab];
