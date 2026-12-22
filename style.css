@@ -131,3 +131,19 @@ body{-webkit-touch-callout:none;touch-action:manipulation}
   #main{grid-template-columns:150px 1fr 540px}
   #orb{width:min(26vw,480px)}
 }
+
+/* ---- mini games ---- */
+#mg{position:fixed;inset:0;z-index:25;background:rgba(5,5,15,.97);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 12px 12px}
+.mgbar{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:16px}
+.mgbar span{flex:1;text-align:center;font-weight:700;color:var(--gold)}
+.mgbar button{padding:8px 14px}
+#mga{flex:1;position:relative;overflow:hidden;border:1px solid var(--b);border-radius:16px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.mgnote{opacity:.75;font-size:13px;text-align:center;padding:0 12px}
+.mgstar{position:absolute;top:-60px;font-size:44px;background:none;border:0;padding:6px;animation:fall linear forwards}
+@keyframes fall{to{top:105%}}
+.mggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92%,420px)}
+.mgcard{aspect-ratio:1;font-size:34px;border-radius:14px}
+.mgcard.up{background:var(--a);border-color:transparent}
+.mgbarwrap{position:relative;width:min(92%,520px);height:44px;border:1px solid var(--b);border-radius:22px;background:#0006;overflow:hidden}
+.mgzone{position:absolute;top:0;bottom:0;background:rgba(46,204,113,.55)}
+.mgmark{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 10px #fff}

@@ -16,17 +16,17 @@ const GROW = 1.15, MILE = [25, 50, 100, 200, 400];
 // [icon, name, desc, base cost, growth, max]
 const UPS = [['👆', 'クリック強化', 'クリック基礎値 +2', 50, 1.55], ['⚡', 'クリティカル率', '+1%(基本5%・最大50%)', 400, 1.9, 45], ['💥', 'クリティカル倍率', '+0.5倍(基本5倍)', 900, 1.8], ['🌟', '全体倍率', '全体 +10%', 5e3, 2.6], ['🔗', 'シナジー', 'クリックが毎秒産出の1%×Lv加算', 2e4, 2.4], ['🧲', '宝箱マグネット', '宝箱を自動で回収(Lvごとに速く・鉱石ショップの回収ドローンと重なる)', 5e4, 3, 5]];
 const PUP = [['🖱️', '永続クリック倍率', 'クリック ×1.5', 1, 2.2, 30], ['🏭', '永続生産倍率', '生産 ×1.5', 1, 2.2, 30], ['💤', 'オフライン強化', '効率+10%・上限+2時間', 2, 2.5, 8], ['💰', '開拓資金', '転生後の初期資金 +1,000', 3, 3, 10], ['🤖', 'オートクリッカー', '毎秒2クリック×Lv', 5, 2.5, 10], ['⚙️', '自動購入', '施設・強化・DM強化・鉱石強化を自動購入。Lvごとに速くなる(1秒→0.1秒間隔)', 20, 1.6, 10], ['🌠', 'ボーナス延長', 'ボーナスタイムが10秒長くなる', 4, 2.2, 10], ['🔮', '共鳴するボーナス', 'ボーナス倍率のDM係数 +0.25', 6, 2.4, 10], ['🎲', '宝箱の導き', '宝箱の出現間隔 -8%', 6, 2.3, 8], ['💎', '鉱石の導き', '虹の鉱石のドロップ率 +25%', 8, 2.4, 8], ['🗡️', 'クリティカル極意', 'クリティカル倍率 +1倍', 3, 2, 20], ['🌑', '暗黒の共鳴', 'DM1つの全体ボーナス +0.5%', 10, 2.6, 10]];
-const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1], ['🤖', '自動化の始まり', s => s.pu[5] >= 1], ['🧰', '宝箱20個', s => s.luckies >= 20], ['📈', '毎秒 1M', s => s.best >= 1e6], ['🔮', '転生10回', s => s.pres >= 10], ['⭐', 'Lv20', s => s.lv >= 20], ['💎', '鉱石10個', s => s.oreE >= 10], ['🔬', '研究者', s => s.rs.some(x => x)], ['🌌', '宇宙の完成', s => s.clr[0]]];
+const ACH = [['👆', '100クリック', s => s.clicks >= 100], ['🖱️', '1,000クリック', s => s.clicks >= 1e3], ['🔥', '10,000クリック', s => s.clicks >= 1e4], ['💫', '累計 1K', s => s.total >= 1e3], ['🌠', '累計 1M', s => s.total >= 1e6], ['🌌', '累計 1B', s => s.total >= 1e9], ['🪐', '累計 1T', s => s.total >= 1e12], ['🏭', '施設100基', s => s.gen.reduce((a, b) => a + b) >= 100], ['♻️', '初転生', s => s.pres >= 1], ['💥', 'クリティカル50回', s => s.crits >= 50], ['🎁', '福の神', s => s.luckies >= 3, 1], ['🌙', '夜更かし', s => s.play >= 7200, 1], ['🌈', '虹の発見', s => s.oreE >= 1, 1], ['👑', '伝説の宝箱', s => s.chest[3] >= 1, 1], ['🤖', '自動化の始まり', s => s.pu[5] >= 1], ['🧰', '宝箱20個', s => s.luckies >= 20], ['📈', '毎秒 1M', s => s.best >= 1e6], ['🔮', '転生10回', s => s.pres >= 10], ['⭐', 'Lv20', s => s.lv >= 20], ['💎', '鉱石10個', s => s.oreE >= 10], ['🔬', '研究者', s => s.rs.some(x => x)], ['🌌', '宇宙の完成', s => s.clr[0]], ['🎮', 'ミニゲーム初挑戦', s => s.mg[0] || s.mg[1] || s.mg[2]]];
 // [icon, name, desc, cost, seconds]
 const RS = [['🔬', '効率化研究', '全体 +10%', 1e4, 60], ['🧪', 'クリック理論', 'クリック ×1.5', 1e5, 180], ['📡', '宝箱レーダー', '宝箱の出現間隔 -15%', 1e6, 300], ['🧬', '生産最適化', '施設の生産 ×1.5', 1e7, 600], ['⛏️', '深宇宙探査', '虹の鉱石のドロップ +50%', 5e7, 900], ['⚛️', '量子錬成', '全体 ×2', 1e9, 1800]];
 // クリア条件 [名前, 現在値, 目標]
 const CL = [['累計星屑 1Qa', s => s.total, 1e15], ['転生 2回', s => s.pres, 2], ['研究をすべて完了', s => s.rs.filter(x => x).length, RS.length], ['実績を15個解除', s => Object.keys(s.ach).length, 15]];
-const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, vib: 1, wake: 0, op: 0, auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
+const def = () => ({ v: VER, cash: 0, run: 0, total: 0, clicks: 0, crits: 0, gen: GEN.map(() => 0), up: UPS.map(() => 0), pu: PUP.map(() => 0), dm: 0, dmE: 0, pres: 0, lv: 1, xp: 0, ach: {}, play: 0, last: Date.now(), daily: '', streak: 0, best: 0, sound: true, amt: 1, luckies: 0, ore: 0, oreE: 0, ou: [0, 0, 0], theme: 0, notn: 0, bgm: 0, vib: 1, wake: 0, op: 0, mg: [0, 0, 0, 0, 0, 0], auto: [1, 1, 1, 1], nt: [1, 1], clr: [0, 0], rq: [0, 0], rs: RS.map(() => 0), chest: [0, 0, 0, 0], ms: null });
 function norm(o) {
   const d = def();
   if (!o || typeof o !== 'object') return d;
   for (const k in d) { const v = o[k]; if (typeof v === typeof d[k] && (typeof v !== 'number' || isFinite(v))) d[k] = v; }
-  ['gen', 'up', 'pu', 'ou', 'chest', 'auto', 'nt', 'rq', 'rs', 'clr'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
+  ['gen', 'up', 'pu', 'ou', 'chest', 'auto', 'nt', 'rq', 'rs', 'clr', 'mg'].forEach(k => { const src = Array.isArray(o[k]) ? o[k] : []; d[k] = def()[k].map((_, i) => Math.max(0, Math.floor(+src[i]) || 0)); });
   d.ach = o.ach && typeof o.ach === 'object' ? o.ach : {};
   if (!Array.isArray(o.auto)) d.auto = [1, 1, 1, 1];
   if (!Array.isArray(o.nt)) d.nt = [1, 1];
@@ -146,6 +146,78 @@ const TT = ['見習い', '採掘師', '開拓者', '探検家', '航海士', '�
 const THM = [['#7c5cff', '#27d3ff', '星雲'], ['#ff5c8a', '#ffb347', '夕焼け'], ['#2ecc71', '#27d3ff', '深緑'], ['#f1c40f', '#ff7a59', '黄金']];
 let thA = -1;
 function applyTheme() { if (thA === S.theme) return; thA = S.theme; const t = THM[S.theme] || THM[0], r = document.documentElement.style; r.setProperty('--a', t[0]); r.setProperty('--a2', t[1]); }
+/* 星屑ラボ: ミニゲーム(星キャッチ / 神経衰弱 / ゲージストップ) */
+const MG = [['⭐', '星キャッチ', '30秒、降ってくる星をタップ。☄️はマイナスなので避けよう'], ['🃏', '神経衰弱', '同じ絵柄のペアを、少ない手数で見つけよう'], ['🎯', 'ゲージストップ', '動くゲージを緑のゾーンで止める(5回勝負)']];
+const MG_CD = 180000;
+const mgLeft = i => Math.max(0, S.mg[i] + MG_CD - Date.now());
+function startMG(i) {
+  if (document.getElementById('mg')) return;
+  const left = mgLeft(i); if (left > 0) return log('⚠ あと' + Math.ceil(left / 60000) + '分で遊べます');
+  const box = document.createElement('div'); box.id = 'mg';
+  box.innerHTML = `<div class="mgbar"><b>${MG[i][0]} ${MG[i][1]}</b><span id="mgs"></span><button id="mgx">やめる</button></div><div id="mga"></div>`;
+  document.body.append(box);
+  const area = box.querySelector('#mga'), sc = box.querySelector('#mgs'), cl = [];
+  let over = false;
+  const close = () => { over = true; cl.forEach(f => f()); box.remove(); };
+  const end = (rating, text) => { if (over) return; close(); mgResult(i, rating, text); };
+  box.querySelector('#mgx').onclick = () => { if (!over) close(); };
+  [starGame, memGame, gaugeGame][i](area, sc, end, cl);
+}
+function mgResult(i, rating, text) {
+  const base = Math.max(ps() * 120, 500), r = base * (.3 + 1.7 * rating);
+  add(r);
+  const ore = Math.random() < (rating >= .8 ? .5 : rating >= .5 ? .15 : 0);
+  if (ore) { S.ore++; S.oreE++; }
+  const pt = Math.round(rating * 100); S.mg[i] = Date.now(); if (pt > S.mg[3 + i]) S.mg[3 + i] = pt;
+  sfx('chest', rating >= .8 ? 3 : rating >= .5 ? 1 : 0);
+  modal(`<h3>${MG[i][0]} ${MG[i][1]} 結果</h3><p>${text}</p><p>評価: <b>${pt}点</b>(ベスト ${S.mg[3 + i]}点)<br>報酬: 星屑 <b>+${fmt(r)}</b>${ore ? '<br>🌈 虹の鉱石 ×1 !' : ''}</p><p><small>あと${MG_CD / 60000}分で再挑戦できます</small></p>`);
+  render(true); ui(); save();
+}
+function starGame(area, sc, end, cl) {
+  area.innerHTML = '<div class="mgnote">降ってくる⭐をタップ! ☄️はマイナス(30秒)</div>';
+  let score = 0, t = 30;
+  const show = () => { sc.textContent = `スコア ${score}　残り ${Math.ceil(t)}秒`; };
+  const mk = () => {
+    const r = Math.random(), k = r < .15 ? 1 : r < .3 ? 2 : 0, e = document.createElement('button');
+    e.className = 'mgstar'; e.textContent = ['⭐', '☄️', '🌟'][k];
+    e.style.left = 5 + Math.random() * 80 + '%'; e.style.animationDuration = Math.max(1.4, 2.6 + Math.random() * 1.6 - (30 - t) * .03) + 's';
+    e.onpointerdown = ev => { ev.preventDefault(); e.remove(); score = Math.max(0, score + [1, -3, 3][k]); if (k !== 1) sfx('buy'); show(); };
+    e.addEventListener('animationend', () => e.remove()); area.append(e);
+  };
+  const sp = setInterval(mk, 420), tk = setInterval(() => { t -= .1; show(); if (t <= 0) end(Math.min(1, score / 45), 'スコア ' + score); }, 100);
+  cl.push(() => { clearInterval(sp); clearInterval(tk); }); show();
+}
+function memGame(area, sc, end, cl) {
+  const em = ['⭐', '🌙', '☄️', '🪐', '🚀', '👁️'], deck = [...em, ...em].sort(() => Math.random() - .5), cards = [];
+  area.innerHTML = '<div class="mgnote">同じ絵柄のペアを探そう</div><div class="mggrid"></div>';
+  const grid = area.querySelector('.mggrid'); let open = [], moves = 0, found = 0, lock = false;
+  sc.textContent = '手数 0';
+  deck.forEach((c, k) => {
+    const b = document.createElement('button'); b.className = 'mgcard'; b.textContent = '❔';
+    b.onclick = () => {
+      if (lock || b.disabled || open.includes(k)) return;
+      b.textContent = c; b.classList.add('up'); open.push(k);
+      if (open.length < 2) return;
+      moves++; sc.textContent = '手数 ' + moves; const x = open[0], y = open[1];
+      if (deck[x] === deck[y]) { cards[x].disabled = cards[y].disabled = true; open = []; if (++found === 6) setTimeout(() => end(Math.max(0, Math.min(1, (18 - moves) / 12)), moves + '手でクリア'), 500); sfx('buy'); }
+      else { lock = true; setTimeout(() => { [x, y].forEach(j => { cards[j].textContent = '❔'; cards[j].classList.remove('up'); }); open = []; lock = false; }, 700); }
+    };
+    cards.push(b); grid.append(b);
+  });
+}
+function gaugeGame(area, sc, end, cl) {
+  area.innerHTML = '<div class="mgnote">ゲージが緑のゾーンに来たときに「ストップ」(Space / Enterキーでも)</div><div class="mgbarwrap"><div class="mgzone"></div><div class="mgmark"></div></div><button id="mgstop" class="big ok">ストップ</button>';
+  const zone = area.querySelector('.mgzone'), mark = area.querySelector('.mgmark'), stop = area.querySelector('#mgstop');
+  let round = 0, total = 0, t0 = performance.now(), c = .5, z = .12, sp = 1.6, raf = 0, last = '';
+  const pos = () => .5 - .5 * Math.cos((performance.now() - t0) / 1000 * sp * 2.2);
+  const setup = () => { z = .12 - round * .016; c = .2 + Math.random() * .6; sp = 1.6 + round * .45; zone.style.left = (c - z) * 100 + '%'; zone.style.width = z * 200 + '%'; t0 = performance.now(); sc.textContent = `${round + 1}/5　${last}`; };
+  const loop = () => { mark.style.left = pos() * 100 + '%'; raf = requestAnimationFrame(loop); };
+  const hit = () => { const pts = Math.max(0, 1 - Math.abs(pos() - c) / (2 * z)); total += pts; last = '前回 ' + Math.round(pts * 100) + '点'; round++; sfx(pts > .5 ? 'chest' : 'buy', 0); if (round >= 5) end(total / 5, '合計 ' + Math.round(total * 20) + '点'); else setup(); };
+  stop.onpointerdown = e => { e.preventDefault(); hit(); };
+  const kd = e => { if (e.repeat) return; if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); hit(); } };
+  document.addEventListener('keydown', kd); cl.push(() => { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); });
+  setup(); loop();
+}
 const TABS = ['shop', 'ups', 'rsc', 'pres', 'ore', 'mis', 'goal', 'ach', 'stats', 'save'];
 function gTip(i) { const g = GEN[i], one = genPs(i), tot = one * S.gen[i], P = ps(); return g[1] + '\n1基: 毎秒 ' + fmt(one) + '\n合計: 毎秒 ' + fmt(tot) + '(全体の ' + (P > 0 ? (tot / P * 100).toFixed(1) : '0') + '%)'; }
 function toggleFs() { try { Promise.resolve(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('全画面にできませんでした')); } catch (e) { toast('全画面にできませんでした'); } }
@@ -153,8 +225,8 @@ function help() { modal('<h3>⌨ ショートカット</h3><p>Space: クリッ�
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tg = e.target.tagName, M = $('#modal');
-  if (e.key === 'Escape') { const sk = document.getElementById('eskip'); if (sk) sk.click(); else M.hidden = true; return; }
-  if (tg === 'INPUT' || tg === 'TEXTAREA' || !M.hidden || document.getElementById('ending')) return;
+  if (e.key === 'Escape') { const sk = document.getElementById('eskip'); if (sk) sk.click(); else if (document.getElementById('mgx')) document.getElementById('mgx').click(); else M.hidden = true; return; }
+  if (tg === 'INPUT' || tg === 'TEXTAREA' || !M.hidden || document.getElementById('ending') || document.getElementById('mg')) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : '', ti = '1234567890'.indexOf(k);
   if (!k) return;
   if (ti >= 0) { const b = document.querySelector(`#menu [data-t="${TABS[ti]}"]`); if (b) b.click(); }
@@ -257,6 +329,7 @@ const A = {
   rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
   replay() { playEnding(showClear); },
   opn() { playOpening(); },
+  mg(i) { startMG(i); },
   fs() { toggleFs(); },
   help() { help(); },
   rskip() { if (S.rq[0] && S.ore > 0) { S.ore--; S.rq[1] = 0; } },
@@ -284,6 +357,9 @@ const A = {
 
 const item = (ic, name, lv, desc, cost, ok, act, i, tip) => `<button data-a="${act}" data-i="${i}" title="${esc(tip || '')}" class="it ${ok ? 'ok' : ''}"><span class="ic">${ic}</span><span class="tx"><b>${name}</b> <em>${lv}</em><small>${desc}</small></span><span class="c">${cost}</span></button>`;
 const T = {
+  mini() {
+    return '<div class="box">🎮 遊ぶと星屑がもらえます。結果がよいと報酬が増え、高得点なら虹の鉱石も出ます。各ゲームは3分ごとに挑戦できます。</div>' + MG.map((g, i) => { const l = mgLeft(i); return item(g[0], g[1], S.mg[3 + i] ? 'ベスト' + S.mg[3 + i] + '点' : '', g[2], l > 0 ? (l < 60000 ? '1分未満' : 'あと' + Math.ceil(l / 60000) + '分') : 'あそぶ', l === 0, 'mg', i); }).join('');
+  },
   goal() {
     if (S.clr[0]) return `<div class="box">🎉 <b>クリア済み</b>(クリアまで ${tm(S.clr[1])})<br>クリア報酬: 全体 +25%<br>🌌 宇宙レベル <b>${cosmos()}</b>(全体 +${cosmos() * 10}%)<br><small>次の宇宙レベル: 累計 ${fmt(1e15 * 1000 ** cosmos())}</small><button data-a="replay" class="big ok">エンディングをもう一度見る</button></div><div class="box"><small>クリア後も、これまで通り遊べます。</small></div>`;
     return `<div class="box">🌌 <b>目標: 星屑ラボを宇宙にする</b><br><small>すべての条件を満たすとクリアです。クリア後も遊びつづけられます。</small></div>` + CL.map(c => { const v = Math.min(c[1](S), c[2]); return `<div class="box">${c[0]}<b style="float:right">${v >= c[2] ? '✔' : fmt(v) + ' / ' + fmt(c[2])}</b><div class="bar"><i style="width:${v / c[2] * 100}%"></i></div></div>`; }).join('');
@@ -381,7 +457,7 @@ $('#orb').addEventListener('pointerdown', e => { e.preventDefault(); const x = e
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => $('#orb').addEventListener(t, stopHold));
 window.addEventListener('blur', stopHold);
 document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) && $('#modal').hidden) { e.preventDefault(); const r = $('#orb').getBoundingClientRect(); click(r.left + r.width / 2, r.top + r.height / 3); ui(); }
+  if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) && $('#modal').hidden && !document.getElementById('mg')) { e.preventDefault(); const r = $('#orb').getBoundingClientRect(); click(r.left + r.width / 2, r.top + r.height / 3); ui(); }
 });
 $('#orb').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = e.target.getBoundingClientRect(); click(r.left + r.width / 2, r.top + r.height / 3); ui(); } });
 $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const c0 = S.cash, d0 = S.dm, o0 = S.ore; A[b.dataset.a](+b.dataset.i); if (S.cash < c0 || S.dm < d0 || S.ore < o0) sfx('buy'); render(true); ui(); } });
