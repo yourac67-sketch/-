@@ -1,5 +1,6 @@
 'use strict';
 /* 星屑ラボ: プログラムで生成するアセット(音・BGM・宝箱アート・エンディングムービー) */
+const RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const AUD = {
   ctx: null, lock: false,
   get() {
@@ -126,7 +127,7 @@ function cinema(kind, done) {
     const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
     const m = Math.min(W, H), cx = W / 2, cy = H / 2, maxR = Math.hypot(W, H) / 2, lh = Math.max(34 * DPR, H * .06), v = 50 * DPR, tEnd = TC + (H + cred.length * lh) / v;
     const w = ED ? Math.max(t >= 36 && t < 41 ? 1 - (t - 36) / 5 : 0, t >= 18 && t < 22 ? .8 * (1 - (t - 18) / 4) : 0) : (t < 6 ? 0 : t < 10 ? (t - 6) / 4 : t < 16 ? 1 : t < 20 ? 1 - (t - 16) / 4 : 0);
-    const sh = FL.reduce((a, f) => a + (t >= f && t < f + 1.2 ? (1 - (t - f) / 1.2) * 8 * DPR : 0), 0);
+    const sh = RM ? 0 : FL.reduce((a, f) => a + (t >= f && t < f + 1.2 ? (1 - (t - f) / 1.2) * 8 * DPR : 0), 0);
     g.save(); g.translate(rnd(-sh, sh), rnd(-sh, sh));
     g.globalAlpha = 1; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#05050f'); bg.addColorStop(1, '#0d0824'); g.fillStyle = bg; g.fillRect(-20, -20, W + 40, H + 40);
     g.textAlign = 'center'; g.textBaseline = 'middle';

@@ -1,5 +1,5 @@
 'use strict';
-const $ = s => document.querySelector(s), KEY = 'stardustLab', VER = 2;
+const $ = s => document.querySelector(s), KEY = 'stardustLab', VER = 3, VERSION = '1.0.0';
 const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
 const fmt = n => {
   if (!isFinite(n) || isNaN(n)) return '∞';
@@ -96,17 +96,17 @@ function beep(f) {
 const ms = n => MILE.filter(x => n >= x).length;
 const need = lv => 40 * 1.3 ** lv;
 const bmul = () => 7 + S.dm * (.5 + .25 * S.pu[7]), bdur = () => 1e4 * S.pu[6];
-const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + .1 * S.rs[0]) * 2 ** S.rs[5] * (1 + .25 * S.clr[0]) * (1 + .1 * cosmos()) * (1 + (.02 + .005 * S.pu[11]) * S.dmE) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
+const gm = () => (1 + .1 * S.up[3]) * (1 + .05 * S.ou[1]) * (1 + .1 * S.rs[0]) * 2 ** S.rs[5] * (1 + .25 * S.clr[0]) * (1 + .1 * cosmos()) * (1 + (.02 + .005 * S.pu[11]) * S.dmE ** .75) * (1 + .02 * S.lv) * (1 + .02 * Object.keys(S.ach).length) * (Date.now() < boostEnd ? bmul() : 1);
 const genPs = i => GEN[i][3] * 2 ** ms(S.gen[i]) * gm() * 1.5 ** S.pu[1] * 1.5 ** S.rs[3];
 const ps = () => GEN.reduce((a, g, i) => a + genPs(i) * S.gen[i], 0);
 const clickVal = () => (1 + 2 * S.up[0]) * gm() * 1.5 ** S.pu[0] * 1.5 ** S.rs[1] + ps() * .01 * S.up[4];
-const gain = () => S.run >= 1e6 ? Math.floor(Math.sqrt(S.run / 1e6)) : 0;
+const gain = () => S.run >= 1e6 ? Math.max(0, Math.floor(Math.sqrt(S.total / 1e6)) - S.dmE) : 0;
 const bulk = (b, g, n, k) => b * g ** n * (g ** k - 1) / (g - 1);
 const maxK = (b, g, n, cash, cap) => Math.max(0, Math.min(Math.floor(Math.log(cash * (g - 1) / (b * g ** n) + 1) / Math.log(g)), cap));
 
 function add(x) {
   if (!(x > 0) || !isFinite(x)) return;
-  S.cash += x; S.run += x; S.total += x; S.xp += Math.log10(x + 1) * .5;
+  x = Math.min(x, 1e300); S.cash = Math.min(1e300, S.cash + x); S.run = Math.min(1e300, S.run + x); S.total = Math.min(1e300, S.total + x); S.xp += Math.log10(x + 1) * .5;
   while (S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; log('⬆ レベル ' + S.lv + ' に上がった！(全体+2%)'); sfx('level'); }
 }
 function click(x, y, auto) {
@@ -245,7 +245,7 @@ function checkClear() {
 function showClear() {
   modal(`<h3>🎉 クリアおめでとう！</h3><p>星屑ラボは、ひとつの宇宙になりました。</p><p>クリアまでのプレイ時間: <b>${tm(S.clr[1])}</b><br>累計星屑: <b>${fmt(S.total)}</b>　転生: <b>${S.pres}回</b><br>研究: <b>${S.rs.filter(x => x).length}/${RS.length}</b></p><p>🎁 クリア報酬: 全体 +25%(永続)<br>🌌 これからは「宇宙レベル」を上げる遊びが続きます。累計が 1Qa の1000倍になるたびに、全体 +10% です。</p><p>このあとも、そのまま遊びつづけられます。</p>`);
 }
-function goalText() { return goalBase() + rsText(); }
+function goalText() { if (S.clicks < 3 && S.pres === 0 && S.gen.every(n => !n)) return '👆 ✦をタップして星屑を集めよう！'; return goalBase() + rsText(); }
 function rsText() { const q = S.rq; if (!q[0]) return ''; const l = Math.max(0, (q[1] - Date.now()) / 1000); return ' ／ 🔬 ' + RS[q[0] - 1][1] + ' 残り' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; }
 function goalBase() {
   let best = null; GEN.forEach((g, i) => { const c = g[2] * GROW ** S.gen[i]; if (c > S.cash && (!best || c < best[0])) best = [c, g[1]]; });
@@ -255,7 +255,7 @@ function goalBase() {
 function prefUI() {
   return `<button class="it ok" data-a="ntn"><span class="ic">🔢</span><span class="tx"><b>数字表記: ${S.notn ? '指数(1.00e6)' : '短縮(1.00M)'}</b></span></button><div class="amt">${THM.map((t, i) => `<button data-a="thm" data-i="${i}" class="${S.theme === i ? 'on' : ''}">${t[2]}</button>`).join('')}</div>`;
 }
-const ALLT = ['shop', 'ups', 'pres', 'ore'], SETC = ['データ', '自動購入', '表示・音', '通知'];
+const ALLT = ['shop', 'ups', 'pres', 'ore'], SETC = ['データ', '自動購入', '表示・音', '通知', '情報'];
 let setTab = 0;
 const autoMs = () => Math.max(100, 1000 * .75 ** (S.pu[5] - 1)), AN = ['施設', '強化', 'ダークマター強化', '鉱石強化'];
 function autoBuy() {
@@ -310,7 +310,7 @@ const A = {
   buyG, buyU, buyP,
   prestige() {
     const g = gain();
-    if (g < 1) return modal('転生には今回の累計獲得 1M 以上が必要です。');
+    if (g < 1) return modal('転生で獲得できるダークマターが、まだありません。累計がもっと増えてから転生しましょう。');
     modal(`<h3>転生しますか？</h3><p>施設・強化・通貨をリセットし、<b>${fmt(g)} 🌑</b> を獲得します。</p>`, () => {
       S.dm += g; S.dmE += g; S.pres++; S.cash = S.pu[3] * 1000; S.run = 0; S.gen = GEN.map(() => 0); S.up = UPS.map(() => 0);
       log('♻️ 転生した！ダークマター +' + fmt(g)); save();
@@ -329,6 +329,9 @@ const A = {
   rstart(i) { const r = RS[i]; if (S.rs[i]) return; if (S.rq[0]) return log('⚠ 研究は同時に1つだけです'); if (S.cash < r[3]) return log('⚠ 星屑が足りません(必要 ' + fmt(r[3]) + ')'); S.cash -= r[3]; S.rq = [i + 1, Date.now() + r[4] * 1000]; log('🔬 研究開始: ' + r[1]); },
   replay() { playEnding(showClear); },
   opn() { playOpening(); },
+  how() { modal('<h3>📖 遊び方</h3><p>✦をタップ(押しっぱなしでも)して星屑を集め、施設を買うと、自動で星屑が増えていきます。強化・研究・自動購入で成長を加速させましょう。</p><p><b>転生</b>で施設をリセットして「ダークマター」を獲得すると、永続的に強くなります。未使用のダークマターは、ボーナスタイムの倍率になります。</p><p>ときどき出る<b>宝箱</b>をタップすると、星屑やボーナスタイム、まれに虹の鉱石が手に入ります。ミニゲームやミッションも報酬が出ます。</p><p>目標は「星屑ラボを宇宙にする」こと。クリア後も遊びつづけられます。</p>'); },
+  news() { modal('<h3>📝 更新履歴</h3><p><b>v' + VERSION + '</b>(公開版)<br>・クリッカー、施設、強化、転生<br>・宝箱とレア度、虹の鉱石ショップ<br>・研究、ミッション、ミニゲーム<br>・クリア目標、オープニングとエンディング<br>・自動購入、BGMと効果音、テーマ変更<br>・スマホ・PC対応、アカウントとセーブの移行</p>'); },
+  cred() { modal('<h3>ℹ️ 星屑ラボ v' + VERSION + '</h3><p>Created with Claude<br>映像・音楽・イラストは、すべてコードで生成しています。</p><p><b>データの扱い</b><br>セーブはこのブラウザの中に保存されます。ブラウザのデータを消すと失われるので、大切なデータは「設定 → データ → エクスポート」でバックアップしてください。</p>'); },
   mg(i) { startMG(i); },
   fs() { toggleFs(); },
   help() { help(); },
@@ -376,7 +379,8 @@ const T = {
       it('save', '💾', '今すぐセーブ', '2秒ごとに自動保存され、他のタブにも即反映されます') + it('exp', '📤', 'エクスポート') + it('imp', '📥', 'インポート') + it('opn', '🎬', 'オープニングを見る', 'はじめのムービーをもう一度見ます') + (S.clr[0] ? it('replay', '🎞️', 'エンディングを見る') : '') + it('reset', '🗑️', 'データをリセット'),
       autoUI(),
       prefUI() + it('snd', S.sound ? '🔊' : '🔇', '効果音 ' + (S.sound ? 'ON' : 'OFF')) + it('bgm', '🎵', 'BGM ' + (S.bgm ? 'ON' : 'OFF'), '落ち着いたアンビエント曲(効果音ONのときだけ鳴ります)') + it('vib', '📳', '振動(クリック時): ' + (S.vib ? 'ON' : 'OFF'), 'Androidのスマホで有効です') + it('wake', '🔆', '画面を点けたままにする: ' + (S.wake ? 'ON' : 'OFF'), '放置中に画面が消えにくくなります(対応ブラウザのみ)') + it('fs', '🖥️', '全画面表示(F)') + it('help', '⌨️', 'ショートカット一覧(?)'),
-      it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1)
+      it('ntg', '🎁', '宝箱の出現通知: ' + (S.nt[0] ? 'ON' : 'OFF'), '出現をポップアップと音で知らせます', 0) + it('ntg', '🏆', '実績・レベル・研究の通知: ' + (S.nt[1] ? 'ON' : 'OFF'), '達成時にポップアップで知らせます', 1),
+    it('how', '📖', '遊び方') + it('news', '📝', '更新履歴') + it('cred', 'ℹ️', 'バージョン ' + VERSION, 'クレジット・データの扱い')
     ][setTab];
   },
   ore() {
@@ -403,7 +407,7 @@ const T = {
   },
   pres() {
     const g = gain();
-    return `<div class="box">転生で施設と強化をリセットし、<b>ダークマター</b>を獲得します。累計DM1つにつき全体+2%。<br>未使用(所持)のDMは、ボーナスタイムの倍率を1つにつき+0.5します(現在 ×${fmt(bmul())})。使うか貯めるかが選べます。<br>獲得予定: <b>+${fmt(g)} 🌑</b>${g < 1 ? '(今回の累計 1M で解放)' : ''}<br><button data-a="prestige" class="big ${g > 0 ? 'ok' : ''}">転生する</button></div>` + PUP.map((u, i) => {
+    return `<div class="box">転生で施設と強化をリセットし、<b>ダークマター</b>を獲得します。累計DM1つにつき全体+2%。<br>未使用(所持)のDMは、ボーナスタイムの倍率を1つにつき+0.5します(現在 ×${fmt(bmul())})。使うか貯めるかが選べます。<br>獲得予定: <b>+${fmt(g)} 🌑</b>${g < 1 ? '(今回の累計 1M 以上で転生でき、累計がさらに増えると獲得量が増えます)' : ''}<br><button data-a="prestige" class="big ${g > 0 ? 'ok' : ''}">転生する</button></div>` + PUP.map((u, i) => {
       const lv = S.pu[i], c = Math.ceil(u[3] * u[4] ** lv);
       return lv >= u[5] ? `<div class="it done">${u[0]} ${u[1]} MAX</div>` : item(u[0], u[1], 'Lv' + lv, u[2], fmt(c) + ' 🌑', c <= S.dm, 'buyP', i);
     }).join('');
@@ -413,13 +417,6 @@ const T = {
   },
   stats() {
     return [['現在の通貨', fmt(S.cash)], ['累計獲得', fmt(S.total)], ['今回の累計', fmt(S.run)], ['クリック数', S.clicks], ['クリティカル', S.crits], ['最高 毎秒', fmt(S.best)], ['転生回数', S.pres], ['ダークマター累計', fmt(S.dmE)], ['宝箱(木/銀/金/虹)', S.chest.join(' / ')], ['虹の鉱石 累計', S.oreE], ['クリア', S.clr[0] ? 'クリア済み(' + tm(S.clr[1]) + ')' : '未クリア'], ['プレイ時間', tm(S.play)], ['実績', Object.keys(S.ach).length + '/' + ACH.length], ['連続ログイン', S.streak + '日']].map(x => `<div class="box">${x[0]}<b style="float:right">${x[1]}</b></div>`).join('') + `<div class="box"><b>ログ</b><br><small>${logs.length ? logs.slice().reverse().join('<br>') : 'まだありません'}</small></div>`;
-  },
-  save_old() {
-    return `<button class="it ok" data-a="save"><span class="ic">💾</span><span class="tx"><b>今すぐセーブ</b><small>2秒ごとに自動保存され、他のタブにも即反映されます</small></span></button>
-<button class="it ok" data-a="exp"><span class="ic">📤</span><span class="tx"><b>エクスポート</b></span></button>
-<button class="it ok" data-a="imp"><span class="ic">📥</span><span class="tx"><b>インポート</b></span></button>
-${autoUI()}${prefUI()}<button class="it ok" data-a="snd"><span class="ic">${S.sound ? '🔊' : '🔇'}</span><span class="tx"><b>効果音 ${S.sound ? 'ON' : 'OFF'}</b></span></button>
-<button class="it ok" data-a="reset"><span class="ic">🗑️</span><span class="tx"><b>データをリセット</b></span></button>`;
   }
 };
 function render(force) {
@@ -540,7 +537,7 @@ function welcome() {
 log('✦ 星屑を集めて、宇宙を育てよう');
 welcome(); render(true); ui(); save();
 if (!S.op) { S.op = 1; if (S.clicks < 5 && S.play < 60) setTimeout(() => playOpening(), 300); }
-setInterval(tick, 100);
+setInterval(() => { try { tick(); } catch (e) { console.error(e); } }, 100);
 initCloud();
 let wl = null;
 async function wake() {
