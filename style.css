@@ -90,8 +90,8 @@ body{-webkit-touch-callout:none;touch-action:manipulation}
   #menu button{padding:6px 4px}
 }
 @media(max-width:800px){
-  html,body{height:100%}
-  body{height:100dvh;overflow:hidden}
+  html,body{height:100%;min-height:100%}
+  body{height:100vh;height:100dvh;min-height:100svh;overflow:hidden}
   #top{padding:6px;gap:6px}
   #top>div{padding:4px 8px}
   #top small{font-size:10px}

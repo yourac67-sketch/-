@@ -1,6 +1,12 @@
-/* Firebase の設定 (Googleアカウントでのログインとクラウド同期に使います)
-   Firebaseコンソール → プロジェクトの設定 → マイアプリ(ウェブ) → 「SDKの設定と構成」の firebaseConfig を、下の null の代わりに貼り付けてください。
-   例:
-   window.FIREBASE_CONFIG = { apiKey: "...", authDomain: "あなたのプロジェクト.firebaseapp.com", projectId: "...", appId: "..." };
-   設定しない場合(null)は、Googleログインは表示されません。 */
-window.FIREBASE_CONFIG = null;
+/* Firebase のウェブアプリ設定
+   Firebaseコンソールのプロジェクト設定 → マイアプリ → firebaseConfig。
+   この設定はブラウザで使う公開設定です。秘密鍵は絶対に入れないでください。 */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCUaeNIjGSOy5DYfT5CRuhcID1BrJK76zc",
+  authDomain: "stardust-affef.firebaseapp.com",
+  projectId: "stardust-affef",
+  storageBucket: "stardust-affef.firebasestorage.app",
+  messagingSenderId: "356771902651",
+  appId: "1:356771902651:web:3db8384d0f2a908253e59e",
+  measurementId: "G-CDZPFR6LVC"
+};

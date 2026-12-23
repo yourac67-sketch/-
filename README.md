@@ -43,7 +43,9 @@
 
 ## 起動方法
 
-このリポジトリをダウンロードして、`index.html` をブラウザで開きます。
+通常のゲーム部分だけなら、`index.html` をブラウザで開いて遊べます。
+
+**Googleログイン・Firebaseクラウドセーブを使う場合は `file://` では動きません。** HTTPSで公開したサイト、または `http://localhost` から開いてください。GitHub Pages / Firebase Hosting などが利用できます。
 
 ローカルサーバーで動かす場合は、フォルダ内で次のコマンドを実行し、`http://localhost:8000` を開きます。
 
@@ -59,7 +61,7 @@ python -m http.server 8000
 | `style.css` | 見た目 |
 | `script.js` | ゲーム本体 |
 | `assets.js` | 音の再生、宝箱の絵、ムービーの描画 |
-| `minigames.js` | ミニゲームのコード(現在 `index.html` からは読み込んでいません) |
+| `minigames.js` | 旧版のミニゲーム実装（現在は未使用。ミニゲーム本体は `script.js` に含まれています） |
 | `manifest.webmanifest` | ホーム画面に追加するための設定 |
 | `icon.svg`, `apple-touch-icon.png` | アイコン |
 
@@ -78,9 +80,32 @@ python -m http.server 8000
 
 効果音をOFFにすると、BGMとムービーの曲も止まります。ブラウザの自動再生制限により、画面をタップするまで音が鳴らないことがあります。
 
+## Firebase / Googleログインの設定
+
+1. Firebaseコンソールの **Authentication → ログイン方法** で「Google」を有効にします。
+2. **Firestore Database** を作成します（Realtime Databaseではありません）。
+3. Firestoreの「ルール」に次のルールを設定して公開します。
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /gsaves/{uid} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+4. `firebase-config.js` には、共有してくれたFirebaseウェブアプリの設定を入力済みです。別のFirebaseプロジェクトを使う場合だけ、プロジェクトの設定 → マイアプリ → ウェブアプリの `firebaseConfig` で置き換えてください。
+5. Authentication → 設定 → 承認済みドメインに、ゲームを公開するホスト名を追加します（例: `yourname.github.io`）。
+
+Firebaseのウェブ設定に含まれる `apiKey` はクライアント用の識別子です。秘密鍵やサービスアカウント鍵は絶対にHTML/JavaScriptへ貼らないでください。データ保護はFirestoreセキュリティルールで行います。
+
 ## セーブデータについて
 
-セーブはブラウザの中に保存されます。ブラウザのデータを消すと失われるので、大切なデータは「設定 → データ → エクスポート」でバックアップしてください。
+セーブはまずブラウザ内に保存され、Googleログイン中はFirestoreにも同期されます。ブラウザのデータを消す前に「設定 → データ → エクスポート」でバックアップしてください。クラウドセーブの読み書きに失敗した場合は、画面にエラー通知が表示されます。
 
 ## クレジット
 

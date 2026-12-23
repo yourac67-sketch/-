@@ -42,15 +42,37 @@ const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const hash = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const saveAcc = () => LS('stardustAcc', JSON.stringify(AC));
 const setCur = n => { cur = n; LS('stardustCur', n); watchCloud(); };
-let db = null, unsub = null, firstSnap = false, lastPush = 0, pushing = false, FB = false, FBA = null, freshLocal = false;
+let db = null, unsub = null, firstSnap = false, lastPush = 0, pushing = false, FB = false, FBA = null, freshLocal = !!cur && !LS(sk()), cloudErrorCode = '';
 const DEV = Math.random().toString(36).slice(2), cdoc = n => db.doc(n.startsWith('google:') ? 'gsaves/' + n.slice(7) : 'acc/' + hash(n));
-async function initCloud() { try { if (window.FIREBASE_CONFIG) { await initFirebase(); return; } if (!window.claude || !claude.use) return; db = await claude.use('db'); if (db) { log('☁️ クラウド同期が有効です(別の端末からもログインできます)'); watchCloud(); } } catch (e) { db = null; } }
+async function initCloud() {
+  try {
+    if (window.FIREBASE_CONFIG) { await initFirebase(); return; }
+    if (!window.claude || !claude.use) return;
+    db = await claude.use('db');
+    if (db) { log('☁️ クラウド同期が有効です(別の端末からもログインできます)'); watchCloud(); }
+  } catch (e) {
+    db = null;
+    log('⚠ クラウド初期化に失敗しました。Firebase設定と公開ドメインを確認してください');
+    console.error('Cloud initialization failed:', e);
+  }
+}
 function pushCloud(force) {
   if (!db || !cur || pushing || !has(cur) || (FB && !cur.startsWith('google:'))) return;
   if (firstSnap && !force) return;
   const n = Date.now(); if (!force && n - lastPush < 8000) return;
   lastPush = n; pushing = true;
-  cdoc(cur).set({ n: cur, s: AC[cur].s, h: AC[cur].h, t: n, by: DEV, d: JSON.stringify(S) }).catch(() => { }).finally(() => { pushing = false; });
+  cdoc(cur).set({ n: cur, s: AC[cur].s, h: AC[cur].h, t: n, by: DEV, d: JSON.stringify(S) })
+    .then(() => { cloudErrorCode = ''; })
+    .catch(e => {
+      const code = e && e.code || 'unknown';
+      if (code !== cloudErrorCode) {
+        cloudErrorCode = code;
+        log(code === 'permission-denied'
+          ? '⚠ Firebaseの保存権限がありません。FirestoreルールとGoogleログイン状態を確認してください'
+          : '⚠ クラウド保存に失敗しました。通信状態を確認してください');
+        console.error('Cloud save failed:', e);
+      }
+    }).finally(() => { pushing = false; });
 }
 function watchCloud() {
   if (unsub) { try { unsub(); } catch (e) { } unsub = null; }
@@ -64,32 +86,82 @@ function watchCloud() {
       peerT = Date.now();
       if (firstSnap) { if (snap.metadata.fromCache) return; firstSnap = false; if (!freshLocal && !(d.t > S.last)) return pushCloud(true); freshLocal = false; } else if (document.hasFocus()) return;
       try { S = norm(JSON.parse(d.d)); msInit(); localStorage.setItem(sk(), JSON.stringify(S)); render(true); ui(); } catch (e) { }
-    }, () => { });
+    }, e => {
+      const code = e && e.code || 'unknown';
+      log(code === 'permission-denied'
+        ? '⚠ Firebaseの読み込み権限がありません。Firestoreルールを確認してください'
+        : '⚠ クラウド同期が切断されました。通信状態を確認してください');
+      console.error('Cloud listener failed:', e);
+    });
   } catch (e) { }
 }
 const FBV = '10.12.2';
 const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.append(e); });
 async function initFirebase() {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || typeof cfg !== 'object' || !cfg.apiKey || !cfg.authDomain || !cfg.projectId || !cfg.appId) {
+    throw new Error('firebase-config.js に apiKey / authDomain / projectId / appId が設定されていません');
+  }
   const base = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
   await loadJs(base + 'firebase-app-compat.js');
   await Promise.all([loadJs(base + 'firebase-auth-compat.js'), loadJs(base + 'firebase-firestore-compat.js')]);
-  firebase.initializeApp(window.FIREBASE_CONFIG);
-  FBA = firebase.auth(); db = firebase.firestore(); FB = true;
-  FBA.getRedirectResult().catch(() => log('⚠ Googleログインに失敗しました'));
-  FBA.onAuthStateChanged(onGoogle);
-  log('☁️ クラウド同期が有効です(別の端末からもログインできます)');
+  if (!firebase.apps.length) firebase.initializeApp(cfg);
+  FBA = firebase.auth();
+  db = firebase.firestore();
+  FB = true;
+  FBA.getRedirectResult().catch(e => {
+    console.error('Google redirect sign-in failed:', e);
+    log('⚠ Googleログインに失敗しました。承認済みドメインとGoogleログイン設定を確認してください');
+  });
+  FBA.onAuthStateChanged(user => {
+    try { onGoogle(user); }
+    catch (e) { console.error('Google auth state failed:', e); log('⚠ Googleアカウント情報の読み込みに失敗しました'); }
+  });
+  log('☁️ Firebase接続完了。Googleログインとクラウド同期が利用できます');
 }
 function onGoogle(user) {
   if (!user) { if (cur.startsWith('google:')) { switchTo(''); render(true); ui(); } return; }
   const n = 'google:' + user.uid, name = user.displayName || user.email || 'Google';
-  if (cur === n) { AC[n].name = name; saveAcc(); watchCloud(); return; }
+  if (cur === n) {
+    AC[n] = AC[n] || { s: '', h: '' };
+    AC[n].name = name; saveAcc(); watchCloud(); return;
+  }
   if (has(n)) switchTo(n);
-  else { save(); AC[n] = { s: '', h: '', name }; saveAcc(); freshLocal = true; setCur(n); log('👤 「' + name + '」でログインしました'); }
+  else {
+    save();
+    AC[n] = { s: '', h: '', name };
+    saveAcc();
+    freshLocal = !LS(KEY + ':' + n);
+    setCur(n);
+    log('👤 「' + name + '」でログインしました');
+  }
   render(true); ui();
 }
 async function googleLogin() {
-  try { const p = new firebase.auth.GoogleAuthProvider(); if (matchMedia('(pointer:coarse)').matches) await FBA.signInWithRedirect(p); else await FBA.signInWithPopup(p); }
-  catch (e) { log('⚠ Googleログインに失敗しました'); }
+  if (!FBA) { log('⚠ Firebaseを準備中です。数秒待ってからもう一度試してください'); return; }
+  try {
+    const p = new firebase.auth.GoogleAuthProvider();
+    if (matchMedia('(pointer:coarse)').matches) {
+      await FBA.signInWithRedirect(p);
+    } else {
+      try { await FBA.signInWithPopup(p); }
+      catch (e) {
+        if (e && e.code === 'auth/popup-blocked') {
+          await FBA.signInWithRedirect(p);
+          return;
+        }
+        throw e;
+      }
+    }
+  } catch (e) {
+    console.error('Google sign-in failed:', e);
+    const code = e && e.code || '';
+    log(code === 'auth/unauthorized-domain'
+      ? '⚠ このサイトのドメインがFirebaseの承認済みドメインに登録されていません'
+      : code === 'auth/operation-not-allowed'
+        ? '⚠ Firebase AuthenticationでGoogleログインを有効にしてください'
+        : '⚠ Googleログインに失敗しました。通信状態とFirebaseの設定を確認してください');
+  }
 }
 async function cloudHas(n) { try { return (await cdoc(n).get()).exists; } catch (e) { return false; } }
 async function cloudLogin(n, p) {
@@ -502,7 +574,7 @@ function quick() {
   modal(`<h3>👤 ログイン</h3><p><small>アカウントをタップするだけ。最後に使ったアカウントは次回も自動でログインされます。サーバーは使わず、データはこのブラウザ内に保存されます。</small></p>
 <div class="ql">${rows}<button class="it ok" data-q="guest"><span class="ic">🎮</span><span class="tx"><b>ゲストで遊ぶ</b><small>ログイン不要</small></span></button></div>
 <p><b>新しく作る</b>(今の進行状況を引き継ぎます)</p><input id="an" maxlength="16" placeholder="名前を入力"><details><summary>パスワードを付ける(任意)</summary><input id="ap" type="password" placeholder="パスワード"></details><p id="qe"></p><button class="big ok" data-q="new">作成してログイン</button>
-${FBA ? '<button class="it ok" data-q="google"><span class="ic">🔵</span><span class="tx"><b>Googleアカウントでログイン</b><small>どの端末でも同じセーブを使えます</small></span></button>' : ''}
+${FBA ? '<button class="it ok" data-q="google"><span class="ic">🔵</span><span class="tx"><b>Googleアカウントでログイン</b><small>どの端末でも同じセーブを使えます</small></span></button>' : window.FIREBASE_CONFIG ? '<div class="box"><small>☁️ Firebaseを準備中です。数秒待ってからアカウント画面を開き直してください。</small></div>' : '<div class="box"><small>☁️ Googleログインを使うには firebase-config.js の FIREBASE_CONFIG にFirebaseウェブアプリの設定を貼り付けてください。</small></div>'}
 ${db && !FB ? '<p><b>☁️ 他の端末のアカウントでログイン</b></p><input id="cn" maxlength="16" placeholder="アカウント名"><input id="cp" type="password" placeholder="パスワード(なければ空欄)"><button class="big ok" data-q="cloud">クラウドからログイン</button>' : '<p><small>☁️ 端末間のログインは、公開版ページ(Claudeで開く版)で使えます。</small></p>'}
 <div class="row"><button class="it" data-q="imp"><span class="tx"><b>📥 移行コードを読み込む</b></span></button>${cur ? '<button class="it" data-q="exp"><span class="tx"><b>📤 移行コードを作る</b></span></button>' : ''}</div>`);
 }
@@ -527,7 +599,7 @@ $('#modal').addEventListener('click', async e => {
   if (q === 'new') {
     const nm = $('#an').value.trim(), p = $('#ap').value;
     if (!nm || has(nm)) return void ($('#qe').textContent = '名前が空か、すでに使われています');
-    if (db && await cloudHas(nm)) return void ($('#qe').textContent = 'この名前はクラウドで使用済みです。下の「他の端末のアカウント」からログインしてください');
+    if (db && !FB && await cloudHas(nm)) return void ($('#qe').textContent = 'この名前はクラウドで使用済みです。下の「他の端末のアカウント」からログインしてください');
     const sa = Math.random().toString(36).slice(2); AC[nm] = { s: sa, h: p ? hash(sa + p) : '' }; saveAcc(); setCur(nm); save(); log('👤 「' + nm + '」を作成しました');
   } else if (q === 'in') { if (n !== cur) { if (AC[n].h) { M.hidden = true; return askPw(n); } switchTo(n); } }
   else if (q === 'guest') { if (cur) { if (cur.startsWith('google:') && FBA) FBA.signOut().catch(() => { }); switchTo(''); } }
