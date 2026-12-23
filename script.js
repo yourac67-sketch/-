@@ -42,18 +42,19 @@ const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const hash = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const saveAcc = () => LS('stardustAcc', JSON.stringify(AC));
 const setCur = n => { cur = n; LS('stardustCur', n); watchCloud(); };
-let db = null, unsub = null, firstSnap = false, lastPush = 0, pushing = false;
-const DEV = Math.random().toString(36).slice(2), cdoc = n => db.doc('acc/' + hash(n));
-async function initCloud() { try { if (!window.claude || !claude.use) return; db = await claude.use('db'); if (db) { log('☁️ クラウド同期が有効です(別の端末からもログインできます)'); watchCloud(); } } catch (e) { db = null; } }
+let db = null, unsub = null, firstSnap = false, lastPush = 0, pushing = false, FB = false, FBA = null, freshLocal = false;
+const DEV = Math.random().toString(36).slice(2), cdoc = n => db.doc(n.startsWith('google:') ? 'gsaves/' + n.slice(7) : 'acc/' + hash(n));
+async function initCloud() { try { if (window.FIREBASE_CONFIG) { await initFirebase(); return; } if (!window.claude || !claude.use) return; db = await claude.use('db'); if (db) { log('☁️ クラウド同期が有効です(別の端末からもログインできます)'); watchCloud(); } } catch (e) { db = null; } }
 function pushCloud(force) {
-  if (!db || !cur || pushing || !has(cur)) return;
+  if (!db || !cur || pushing || !has(cur) || (FB && !cur.startsWith('google:'))) return;
+  if (firstSnap && !force) return;
   const n = Date.now(); if (!force && n - lastPush < 8000) return;
   lastPush = n; pushing = true;
   cdoc(cur).set({ n: cur, s: AC[cur].s, h: AC[cur].h, t: n, by: DEV, d: JSON.stringify(S) }).catch(() => { }).finally(() => { pushing = false; });
 }
 function watchCloud() {
   if (unsub) { try { unsub(); } catch (e) { } unsub = null; }
-  if (!db || !cur) return;
+  if (!db || !cur || (FB && !cur.startsWith('google:'))) return;
   firstSnap = true;
   try {
     unsub = cdoc(cur).onSnapshot(snap => {
@@ -61,10 +62,34 @@ function watchCloud() {
       if (!d) { if (firstSnap && !snap.metadata.fromCache) { firstSnap = false; pushCloud(true); } return; }
       if (d.by === DEV) { firstSnap = false; return; }
       peerT = Date.now();
-      if (firstSnap) { if (snap.metadata.fromCache) return; firstSnap = false; if (!(d.t > S.last)) return pushCloud(true); } else if (document.hasFocus()) return;
+      if (firstSnap) { if (snap.metadata.fromCache) return; firstSnap = false; if (!freshLocal && !(d.t > S.last)) return pushCloud(true); freshLocal = false; } else if (document.hasFocus()) return;
       try { S = norm(JSON.parse(d.d)); msInit(); localStorage.setItem(sk(), JSON.stringify(S)); render(true); ui(); } catch (e) { }
     }, () => { });
   } catch (e) { }
+}
+const FBV = '10.12.2';
+const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.append(e); });
+async function initFirebase() {
+  const base = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
+  await loadJs(base + 'firebase-app-compat.js');
+  await Promise.all([loadJs(base + 'firebase-auth-compat.js'), loadJs(base + 'firebase-firestore-compat.js')]);
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  FBA = firebase.auth(); db = firebase.firestore(); FB = true;
+  FBA.getRedirectResult().catch(() => log('⚠ Googleログインに失敗しました'));
+  FBA.onAuthStateChanged(onGoogle);
+  log('☁️ クラウド同期が有効です(別の端末からもログインできます)');
+}
+function onGoogle(user) {
+  if (!user) { if (cur.startsWith('google:')) { switchTo(''); render(true); ui(); } return; }
+  const n = 'google:' + user.uid, name = user.displayName || user.email || 'Google';
+  if (cur === n) { AC[n].name = name; saveAcc(); watchCloud(); return; }
+  if (has(n)) switchTo(n);
+  else { save(); AC[n] = { s: '', h: '', name }; saveAcc(); freshLocal = true; setCur(n); log('👤 「' + name + '」でログインしました'); }
+  render(true); ui();
+}
+async function googleLogin() {
+  try { const p = new firebase.auth.GoogleAuthProvider(); if (matchMedia('(pointer:coarse)').matches) await FBA.signInWithRedirect(p); else await FBA.signInWithPopup(p); }
+  catch (e) { log('⚠ Googleログインに失敗しました'); }
 }
 async function cloudHas(n) { try { return (await cdoc(n).get()).exists; } catch (e) { return false; } }
 async function cloudLogin(n, p) {
@@ -433,7 +458,7 @@ function render(force) {
 }
 function ui() {
   $('#cur').textContent = fmt(S.cash); $('#ps').textContent = fmt(ps()); $('#lv').textContent = S.lv + ' ' + TT[Math.min(TT.length - 1, (S.lv - 1) / 5 | 0)] + (S.clr[0] ? ' 👑' : ''); $('#dm').textContent = fmt(S.dm); $('#ore').textContent = S.ore; $('#goal').textContent = goalText();
-  const rt = $('#rst'); if (rt && S.rq[0]) { const l = Math.max(0, (S.rq[1] - Date.now()) / 1000); rt.textContent = '残り ' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; $('#rspi').style.width = Math.min(100, (1 - l / RS[S.rq[0] - 1][4]) * 100) + '%'; } applyTheme(); $('#who').textContent = '👤 ' + (cur || 'ゲスト');
+  const rt = $('#rst'); if (rt && S.rq[0]) { const l = Math.max(0, (S.rq[1] - Date.now()) / 1000); rt.textContent = '残り ' + (l / 60 | 0) + '分' + (l % 60 | 0) + '秒'; $('#rspi').style.width = Math.min(100, (1 - l / RS[S.rq[0] - 1][4]) * 100) + '%'; } applyTheme(); $('#who').textContent = '👤 ' + (cur ? (AC[cur] && AC[cur].name || cur) : 'ゲスト');
   $('#xp').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#combo').textContent = combo > 1 ? `COMBO ×${combo}(+${Math.min(combo, 50) * 2}%)` : Date.now() < boostEnd ? '✨ ボーナスタイム ×' + fmt(bmul()) + '(残り' + Math.ceil((boostEnd - Date.now()) / 1000) + '秒)' : '';
   document.title = fmt(S.cash) + ' - 星屑ラボ';
@@ -470,14 +495,15 @@ $('#menu').addEventListener('click', e => {
 });
 
 function toast(m) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = m; document.body.append(e); setTimeout(() => e.remove(), 2600); }
-function switchTo(n) { save(); setCur(n); S = load(); msInit(); boostEnd = 0; combo = 0; log(n ? '👤 「' + n + '」でログインしました' : '👤 ゲストで遊びます'); }
+function switchTo(n) { save(); freshLocal = !!n && !localStorage.getItem(KEY + ':' + n); setCur(n); S = load(); msInit(); boostEnd = 0; combo = 0; log(n ? '👤 「' + n + '」でログインしました' : '👤 ゲストで遊びます'); }
 function askPw(n) { modal(`<h3>🔒 ${esc(n)}</h3><input id="ap" type="password" placeholder="パスワード" autofocus>`, () => { if (hash(AC[n].s + $('#ap').value) === AC[n].h) switchTo(n); else log('⚠ パスワードが違います'); }); }
 function quick() {
-  const rows = Object.keys(AC).map((n, i) => `<button class="it ok" data-q="in" data-i="${i}"><span class="ic">${n === cur ? '✅' : '👤'}</span><span class="tx"><b>${esc(n)}</b><small>${AC[n].h ? '🔒 パスワードあり' : 'タップですぐログイン'}</small></span></button>`).join('');
+  const rows = Object.keys(AC).map((n, i) => `<button class="it ok" data-q="in" data-i="${i}"><span class="ic">${n === cur ? '✅' : '👤'}</span><span class="tx"><b>${esc(AC[n].name || n)}</b><small>${n.startsWith('google:') ? '🔵 Googleアカウント' : AC[n].h ? '🔒 パスワードあり' : 'タップですぐログイン'}</small></span></button>`).join('');
   modal(`<h3>👤 ログイン</h3><p><small>アカウントをタップするだけ。最後に使ったアカウントは次回も自動でログインされます。サーバーは使わず、データはこのブラウザ内に保存されます。</small></p>
 <div class="ql">${rows}<button class="it ok" data-q="guest"><span class="ic">🎮</span><span class="tx"><b>ゲストで遊ぶ</b><small>ログイン不要</small></span></button></div>
 <p><b>新しく作る</b>(今の進行状況を引き継ぎます)</p><input id="an" maxlength="16" placeholder="名前を入力"><details><summary>パスワードを付ける(任意)</summary><input id="ap" type="password" placeholder="パスワード"></details><p id="qe"></p><button class="big ok" data-q="new">作成してログイン</button>
-${db ? '<p><b>☁️ 他の端末のアカウントでログイン</b></p><input id="cn" maxlength="16" placeholder="アカウント名"><input id="cp" type="password" placeholder="パスワード(なければ空欄)"><button class="big ok" data-q="cloud">クラウドからログイン</button>' : '<p><small>☁️ 端末間のログインは、公開版ページ(Claudeで開く版)で使えます。</small></p>'}
+${FBA ? '<button class="it ok" data-q="google"><span class="ic">🔵</span><span class="tx"><b>Googleアカウントでログイン</b><small>どの端末でも同じセーブを使えます</small></span></button>' : ''}
+${db && !FB ? '<p><b>☁️ 他の端末のアカウントでログイン</b></p><input id="cn" maxlength="16" placeholder="アカウント名"><input id="cp" type="password" placeholder="パスワード(なければ空欄)"><button class="big ok" data-q="cloud">クラウドからログイン</button>' : '<p><small>☁️ 端末間のログインは、公開版ページ(Claudeで開く版)で使えます。</small></p>'}
 <div class="row"><button class="it" data-q="imp"><span class="tx"><b>📥 移行コードを読み込む</b></span></button>${cur ? '<button class="it" data-q="exp"><span class="tx"><b>📤 移行コードを作る</b></span></button>' : ''}</div>`);
 }
 function accExp() {
@@ -504,7 +530,8 @@ $('#modal').addEventListener('click', async e => {
     if (db && await cloudHas(nm)) return void ($('#qe').textContent = 'この名前はクラウドで使用済みです。下の「他の端末のアカウント」からログインしてください');
     const sa = Math.random().toString(36).slice(2); AC[nm] = { s: sa, h: p ? hash(sa + p) : '' }; saveAcc(); setCur(nm); save(); log('👤 「' + nm + '」を作成しました');
   } else if (q === 'in') { if (n !== cur) { if (AC[n].h) { M.hidden = true; return askPw(n); } switchTo(n); } }
-  else if (q === 'guest') { if (cur) switchTo(''); }
+  else if (q === 'guest') { if (cur) { if (cur.startsWith('google:') && FBA) FBA.signOut().catch(() => { }); switchTo(''); } }
+  else if (q === 'google') { M.hidden = true; googleLogin(); return; }
   else if (q === 'cloud') { if (!(await cloudLogin($('#cn').value.trim(), $('#cp').value))) return; }
   else return q === 'exp' ? accExp() : accImp();
   M.hidden = true; render(true); ui();
