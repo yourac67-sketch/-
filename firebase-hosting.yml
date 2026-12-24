@@ -1,0 +1,18 @@
+# main ブランチに push すると、Firebase Hosting に自動で公開されます。
+# 事前設定: リポジトリの Settings > Secrets に FIREBASE_SERVICE_ACCOUNT(サービスアカウントのJSON)を登録し、
+# 下の projectId を自分のFirebaseプロジェクトIDに変更してください。
+name: Deploy to Firebase Hosting
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: YOUR_PROJECT_ID
+          channelId: live
